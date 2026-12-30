@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Starts a throw-away Magento Open Source in Docker and runs the module's tests against it.
+# All packages come from the public Mage-OS mirror, so no Magento keys are needed.
+set -euo pipefail
+
+mirror=https://mirror.mage-os.org/
+package=template-provider/m2-hide-price
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+usage() {
+    cat >&2 <<'EOF'
+Usage: dev/magento <command> [target] [arguments]
+
+Targets:  2.4.9 (default, PHP 8.5), 2.4.9-php8.4, 2.4.8, 2.4.7
+
+Commands:
+  up        start the environment, install Magento, the module and the test catalog
+  test      run the HTTP tests against it (further arguments go to PHPUnit)
+  browser   run the browser tests against it, needs Node (further arguments go to Playwright)
+  compile   run setup:di:compile, then clean up again
+  run       run a command in the PHP container, for example: run 2.4.9 bin/magento cache:flush
+  stop      stop the containers and keep the data
+  all       up, compile, test, browser and stop for every target, one after the other
+  destroy   remove the containers and the data of this target
+EOF
+    exit 64
+}
+
+command=${1:-}
+
+if [ "$command" = all ]; then
+    for target in 2.4.9 2.4.9-php8.4 2.4.8 2.4.7; do
+        for step in up compile test browser stop; do
+            echo "== $target: $step"
+            "$0" "$step" "$target"
+        done
+    done
+    exit
+fi
+
+target=${2:-2.4.9}
+shift $(($# > 1 ? 2 : $#))
+
+case "$target" in
+    2.4.9)        magento=2.4.9     PHP_VERSION=8.5 MARIADB_VERSION=12.3  OPENSEARCH_VERSION=3      WEB_PORT=24750 ;;
+    2.4.9-php8.4) magento=2.4.9     PHP_VERSION=8.4 MARIADB_VERSION=12.3  OPENSEARCH_VERSION=3      WEB_PORT=24751 ;;
+    2.4.8)        magento=2.4.8-p5  PHP_VERSION=8.4 MARIADB_VERSION=11.8  OPENSEARCH_VERSION=3      WEB_PORT=24752 ;;
+    2.4.7)        magento=2.4.7-p10 PHP_VERSION=8.3 MARIADB_VERSION=10.11 OPENSEARCH_VERSION=2.19.4 WEB_PORT=24753 ;;
+    *) usage ;;
+esac
+export PHP_VERSION MARIADB_VERSION OPENSEARCH_VERSION WEB_PORT
+export COMPOSE_PROJECT_NAME=m2-hide-price-${target//./}
+
+compose() { docker compose --file "$here/compose.yaml" "$@"; }
+in_php() { compose exec -T php "$@"; }
+
+# Copies what a shop would get from Composer, without tests and tools.
+sync_module() {
+    in_php rsync --archive --delete --delete-excluded --exclude='/.*' --exclude=/vendor --exclude=/build \
+        --exclude=/dev --exclude=/Test /module/ /module-copy/
+    if in_php test -d "vendor/$package"; then
+        in_php rsync --archive --delete /module-copy/ "vendor/$package/"
+    fi
+}
+
+install_code() {
+    in_php test -f .code-installed && return
+    in_php find /magento -mindepth 1 -delete
+    in_php composer create-project --no-interaction --no-install --repository-url="$mirror" \
+        "magento/project-community-edition=$magento" .
+    in_php composer config --unset repositories
+    in_php composer config repositories.module \
+        "{\"type\":\"path\",\"url\":\"/module-copy\",\"options\":{\"symlink\":false,\"versions\":{\"$package\":\"3.0.0\"}}}"
+    in_php composer config repositories.magento composer "$mirror"
+    in_php composer config allow-plugins true
+    # Old Magento releases need packages with known advisories. This shop is only reachable from this machine.
+    in_php composer config policy.advisories.block false || in_php composer config audit.block-insecure false
+    in_php composer require --no-interaction --no-progress --update-no-dev "$package:3.0.0"
+    in_php touch .code-installed
+}
+
+repair_page_cache() {
+    [ "$target" = 2.4.8 ] || return 0
+    in_php install -D --mode=644 /module/dev/page-cache-2.4.8.xml app/etc/page-cache/di.xml
+}
+
+install_shop() {
+    in_php test -f .shop-installed && return
+    in_php bin/magento setup:install --no-interaction --cleanup-database \
+        --base-url="http://localhost:$WEB_PORT/" --backend-frontname=backend --use-rewrites=1 \
+        --db-host=db --db-name=magento --db-user=root --db-password= \
+        --search-engine=opensearch --opensearch-host=search --opensearch-port=9200 \
+        --admin-user=admin --admin-password=Password-123 --admin-email=admin@example.com \
+        --admin-firstname=Ada --admin-lastname=Admin --currency=USD --language=en_US --timezone=UTC
+    # The tests fetch an administrator token, which two-factor authentication forbids.
+    in_php bin/magento module:disable Magento_AdminAdobeImsTwoFactorAuth Magento_TwoFactorAuth
+    in_php bin/magento deploy:mode:set developer
+    in_php php /module/dev/fixtures.php
+    in_php bin/magento indexer:reindex
+    in_php bin/magento cache:flush
+    in_php touch .shop-installed
+}
+
+start_web_server() {
+    compose exec -T --detach php sh -c \
+        "exec php -S 0.0.0.0:$WEB_PORT -t pub phpserver/router.php > var/log/web-server.log 2>&1"
+    in_php curl --silent --show-error --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused \
+        --max-time 600 "http://localhost:$WEB_PORT/"
+}
+
+case "$command" in
+    up)
+        compose up --detach --build --wait
+        sync_module
+        install_code
+        repair_page_cache
+        install_shop
+        start_web_server
+        echo "The shop runs at http://localhost:$WEB_PORT/ (backend: /backend, admin / Password-123)"
+        ;;
+    test)
+        sync_module
+        in_php bin/magento cache:flush
+        in_php env SHOP_URL="http://localhost:$WEB_PORT" SHOP_FIXTURES=/magento/var/fixtures.json \
+            php /module/vendor/bin/phpunit --configuration /module/phpunit.http.xml.dist "$@"
+        ;;
+    browser)
+        # Built on request, the scripts take so long that the browser gives up.
+        in_php test -f pub/static/frontend/Magento/luma/en_US/requirejs-config.min.js ||
+            in_php bin/magento setup:static-content:deploy --force --jobs=2 --area=frontend --theme=Magento/luma en_US
+        cd "$here/../Test/Browser"
+        npm ci --no-audit --no-fund
+        npx playwright install chromium
+        SHOP_URL="http://localhost:$WEB_PORT" npx playwright test "$@"
+        ;;
+    compile)
+        sync_module
+        in_php bin/magento setup:di:compile
+        in_php sh -c 'rm -rf generated/code generated/metadata'
+        ;;
+    run) in_php "$@" ;;
+    stop) compose stop ;;
+    destroy) compose down --volumes ;;
+    *) usage ;;
+esac

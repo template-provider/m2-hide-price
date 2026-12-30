@@ -1,0 +1,56 @@
+# Throw-away Magento to test the module in. Started by dev/magento, which sets the variables.
+services:
+  php:
+    image: m2-hide-price-php:${PHP_VERSION:-8.5}
+    build:
+      context: php
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    init: true
+    cpus: 4
+    ports:
+      - 127.0.0.1:${WEB_PORT:-24750}:${WEB_PORT:-24750}
+    volumes:
+      - ..:/module:ro
+      - magento:/magento
+      - composer-cache:/composer-cache
+    depends_on:
+      db:
+        condition: service_healthy
+      search:
+        condition: service_healthy
+
+  db:
+    image: mariadb:${MARIADB_VERSION:-12.3}
+    command: [--innodb-buffer-pool-size=512M, --innodb-flush-log-at-trx-commit=0, --skip-log-bin, --log-bin-trust-function-creators=1]
+    cpus: 2
+    environment:
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
+      MARIADB_DATABASE: magento
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      retries: 60
+
+  search:
+    image: opensearchproject/opensearch:${OPENSEARCH_VERSION:-3}
+    cpus: 2
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: 'true'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+      DISABLE_PERFORMANCE_ANALYZER_AGENT_CLI: 'true'
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+      cluster.routing.allocation.disk.threshold_enabled: 'false'
+    healthcheck:
+      test: [CMD-SHELL, 'curl -sf http://localhost:9200/_cluster/health']
+      interval: 5s
+      retries: 60
+
+volumes:
+  magento:
+  database:
+  composer-cache:
+    name: m2-hide-price-composer-cache
