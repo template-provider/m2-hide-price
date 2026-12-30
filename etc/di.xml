@@ -20,4 +20,16 @@
         <plugin name="template_provider_hide_price_reject_product"
                 type="TemplateProvider\Hideprice\Plugin\Quote\RejectProduct"/>
     </type>
+    <type name="Magento\Quote\Model\QuoteManagement">
+        <plugin name="template_provider_hide_price_reject_order"
+                type="TemplateProvider\Hideprice\Plugin\Quote\RejectOrder"/>
+    </type>
+    <type name="Magento\Multishipping\Model\Checkout\Type\Multishipping">
+        <plugin name="template_provider_hide_price_reject_order"
+                type="TemplateProvider\Hideprice\Plugin\Quote\RejectOrder"/>
+    </type>
+    <type name="Magento\Bundle\Helper\Catalog\Product\Configuration">
+        <plugin name="template_provider_hide_price_selections"
+                type="TemplateProvider\Hideprice\Plugin\Catalog\HideSelectionPrices"/>
+    </type>
 </config>

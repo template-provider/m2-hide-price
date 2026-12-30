@@ -97,14 +97,28 @@ final class Shop
     }
 
     /**
-     * @param non-empty-string $method
-     * @param null|array<string, mixed> $body
+     * What a worker of the shop does with asynchronous requests; it ends when nothing is left.
      */
-    public function rest(string $method, string $path, ?array $body = null): Response
+    public static function runConsumer(): void
+    {
+        $shopDirectory = \dirname((string) getenv('SHOP_FIXTURES'), 2);
+        exec('cd ' . escapeshellarg($shopDirectory) . ' && bin/magento queue:consumers:start async.operations.all --max-messages=100 2>&1', $output, $exitCode);
+
+        if (0 !== $exitCode) {
+            throw new RuntimeException('The consumer failed: ' . implode("\n", $output));
+        }
+    }
+
+    /**
+     * @param non-empty-string $method
+     * @param null|array<mixed> $body
+     * @param string $kind empty, "async/" or "async/bulk/"
+     */
+    public function rest(string $method, string $path, ?array $body = null, string $kind = ''): Response
     {
         return $this->send(
             $method,
-            $this->url('rest/' . $this->storeCode . '/V1/' . $path),
+            $this->url('rest/' . $this->storeCode . '/' . $kind . 'V1/' . $path),
             null === $body ? null : json_encode($body, JSON_THROW_ON_ERROR),
             ['Content-Type: application/json', 'Accept: application/json'],
         );

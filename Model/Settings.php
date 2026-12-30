@@ -23,9 +23,14 @@ class Settings
         return $this->isActiveFor('hide_price', $customerGroupId);
     }
 
-    public function isCartHiddenFrom(int $customerGroupId): bool
+    public function isPriceHiddenFromAnybody(): bool
     {
-        return $this->isActiveFor('hide_add_to_cart', $customerGroupId);
+        return [] !== $this->getHiddenGroupIds('hide_price');
+    }
+
+    public function isCartHiddenFrom(int $customerGroupId, ?int $storeId = null): bool
+    {
+        return $this->isActiveFor('hide_add_to_cart', $customerGroupId, $storeId);
     }
 
     public function getPriceReplacement(): string
@@ -33,20 +38,28 @@ class Settings
         return trim($this->getValue('hide_price_text'));
     }
 
-    private function isActiveFor(string $setting, int $customerGroupId): bool
+    private function isActiveFor(string $setting, int $customerGroupId, ?int $storeId = null): bool
     {
-        if (!$this->scopeConfig->isSetFlag(self::PATH . $setting, ScopeInterface::SCOPE_STORE)) {
-            return false;
-        }
-
-        $groupIds = array_map(trim(...), explode(',', $this->getValue($setting . '_groups')));
-
-        return \in_array((string) $customerGroupId, $groupIds, true);
+        return \in_array((string) $customerGroupId, $this->getHiddenGroupIds($setting, $storeId), true);
     }
 
-    private function getValue(string $setting): string
+    /**
+     * @return array<string>
+     */
+    private function getHiddenGroupIds(string $setting, ?int $storeId = null): array
     {
-        $value = $this->scopeConfig->getValue(self::PATH . $setting, ScopeInterface::SCOPE_STORE);
+        if (!$this->scopeConfig->isSetFlag(self::PATH . $setting, ScopeInterface::SCOPE_STORE, $storeId)) {
+            return [];
+        }
+
+        $groupIds = array_map(trim(...), explode(',', $this->getValue($setting . '_groups', $storeId)));
+
+        return array_filter($groupIds, static fn (string $groupId): bool => '' !== $groupId);
+    }
+
+    private function getValue(string $setting, ?int $storeId = null): string
+    {
+        $value = $this->scopeConfig->getValue(self::PATH . $setting, ScopeInterface::SCOPE_STORE, $storeId);
 
         return \is_scalar($value) ? (string) $value : '';
     }

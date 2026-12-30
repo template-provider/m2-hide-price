@@ -39,6 +39,31 @@ final class AccessTest extends TestCase
         self::assertSame('', $this->access(4, isPriceHidden: true, isCartHidden: true)->getPriceReplacement());
     }
 
+    public function test_group_and_store_view_of_the_cart_decide_about_the_order(): void
+    {
+        $settings = self::createStub(Settings::class);
+        $settings->method('isCartHiddenFrom')->willReturnMap([[4, 2, true], [4, 1, false], [5, 2, false]]);
+        $guest = self::createStub(ViewerInterface::class);
+        $guest->method('getCustomerGroupId')->willReturn(0);
+        $integration = self::createStub(ViewerInterface::class);
+        $integration->method('getCustomerGroupId')->willReturn(null);
+
+        self::assertFalse((new Access($guest, $settings))->canOrder(4, 2));
+        self::assertTrue((new Access($guest, $settings))->canOrder(4, 1));
+        self::assertTrue((new Access($guest, $settings))->canOrder(5, 2));
+        self::assertTrue((new Access($integration, $settings))->canOrder(4, 2));
+    }
+
+    public function test_feeds_follow_the_settings_and_not_the_viewer(): void
+    {
+        foreach ([true, false] as $isHidden) {
+            $settings = self::createStub(Settings::class);
+            $settings->method('isPriceHiddenFromAnybody')->willReturn($isHidden);
+
+            self::assertSame(!$isHidden, (new Access(self::createStub(ViewerInterface::class), $settings))->canFeedsContainPrices());
+        }
+    }
+
     private function access(?int $groupId, bool $isPriceHidden, bool $isCartHidden): Access
     {
         $viewer = self::createStub(ViewerInterface::class);

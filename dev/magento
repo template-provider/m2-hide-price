@@ -89,7 +89,7 @@ install_shop() {
     in_php bin/magento setup:install --no-interaction --cleanup-database \
         --base-url="http://localhost:$WEB_PORT/" --backend-frontname=backend --use-rewrites=1 \
         --db-host=db --db-name=magento --db-user=root --db-password= \
-        --search-engine=opensearch --opensearch-host=search --opensearch-port=9200 \
+        --consumers-wait-for-messages=0 --search-engine=opensearch --opensearch-host=search --opensearch-port=9200 \
         --admin-user=admin --admin-password=Password-123 --admin-email=admin@example.com \
         --admin-firstname=Ada --admin-lastname=Admin --currency=USD --language=en_US --timezone=UTC
     # The tests fetch an administrator token, which two-factor authentication forbids.

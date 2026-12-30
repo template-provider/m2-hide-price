@@ -3,10 +3,10 @@
     // Only classes that decide something and have unit tests. The other observers and plugins just connect
     // Magento with these classes; the HTTP tests cover them in a real shop.
     "source": {
-        "directories": ["Model", "Plugin/Pricing", "Plugin/Search"],
+        "directories": ["Model", "Plugin/Pricing", "Plugin/Search", "Plugin/Webapi"],
         "excludes": ["Config", "HideAmount.php", "HidePriceField.php"]
     },
-    // 143 of 148 mutants were found in 3.0.0. The other five change nothing that can be observed, such as the maximum
+    // All but five of about 180 mutants are found in 3.0.0. These five change nothing that can be observed, such as the maximum
     // depth of JSON or a return before code that would do nothing. The threshold leaves room for them and one more.
     "minMsi": 95,
     "minCoveredMsi": 95,
