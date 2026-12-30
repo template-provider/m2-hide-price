@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace TemplateProvider\Hideprice\Test\Http;
+
+use CurlHandle;
+use RuntimeException;
+
+/**
+ * A visitor of the test shop: a browser with its own cookies, or an API client with a token.
+ */
+final class Shop
+{
+    private const string FORM_KEY = 'abcdefghijklmnop';
+
+    private readonly CurlHandle $curl;
+
+    private ?string $token = null;
+
+    public function __construct(private readonly string $storeCode = 'default')
+    {
+        $this->curl = curl_init();
+        curl_setopt_array($this->curl, [
+            CURLOPT_COOKIEFILE => '',
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 5,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 300,
+        ]);
+    }
+
+    /**
+     * What dev/fixtures.php has written down.
+     */
+    public static function fixtures(): Response
+    {
+        $file = getenv('SHOP_FIXTURES');
+        $json = false === $file ? false : file_get_contents($file);
+
+        if (false === $json) {
+            throw new RuntimeException('Run these tests with "dev/magento test".');
+        }
+
+        return new Response(200, [], $json);
+    }
+
+    public static function integration(string $storeCode = 'default'): self
+    {
+        $shop = new self($storeCode);
+        $shop->token = self::fixtures()->text('integrationToken');
+
+        return $shop;
+    }
+
+    public static function administrator(string $storeCode = 'default'): self
+    {
+        return (new self($storeCode))->withToken('admin', 'admin');
+    }
+
+    public static function apiCustomer(string $email, string $storeCode = 'default'): self
+    {
+        return (new self($storeCode))->withToken('customer', $email);
+    }
+
+    public static function browserCustomer(string $email, string $storeCode = 'default'): self
+    {
+        $shop = new self($storeCode);
+        $response = $shop->post('customer/account/loginPost/', [
+            'login' => ['username' => $email, 'password' => 'Password-123'],
+        ]);
+
+        if (!str_contains($response->body, $email)) {
+            throw new RuntimeException('The login of ' . $email . ' failed.');
+        }
+
+        return $shop;
+    }
+
+    public function get(string $path): Response
+    {
+        return $this->send('GET', $this->url($this->storeCode . '/' . $path));
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     */
+    public function post(string $path, array $fields): Response
+    {
+        curl_setopt($this->curl, CURLOPT_COOKIELIST, 'Set-Cookie: form_key=' . self::FORM_KEY . '; path=/; domain=localhost');
+
+        return $this->send(
+            'POST',
+            $this->url($this->storeCode . '/' . $path),
+            http_build_query($fields + ['form_key' => self::FORM_KEY]),
+        );
+    }
+
+    /**
+     * @param non-empty-string $method
+     * @param null|array<string, mixed> $body
+     */
+    public function rest(string $method, string $path, ?array $body = null): Response
+    {
+        return $this->send(
+            $method,
+            $this->url('rest/' . $this->storeCode . '/V1/' . $path),
+            null === $body ? null : json_encode($body, JSON_THROW_ON_ERROR),
+            ['Content-Type: application/json', 'Accept: application/json'],
+        );
+    }
+
+    public function graphQl(string $query): Response
+    {
+        return $this->send(
+            'POST',
+            $this->url('graphql'),
+            json_encode(['query' => $query], JSON_THROW_ON_ERROR),
+            ['Content-Type: application/json', 'Store: ' . $this->storeCode],
+        );
+    }
+
+    private function withToken(string $type, string $username): self
+    {
+        $this->token = $this->rest('POST', 'integration/' . $type . '/token', [
+            'username' => $username,
+            'password' => 'Password-123',
+        ])->text();
+
+        return $this;
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private function url(string $path): string
+    {
+        return getenv('SHOP_URL') . '/' . $path;
+    }
+
+    /**
+     * @param non-empty-string $method
+     * @param non-empty-string $url
+     * @param list<string> $headers
+     */
+    private function send(string $method, string $url, ?string $body = null, array $headers = []): Response
+    {
+        if (null !== $this->token) {
+            $headers[] = 'Authorization: Bearer ' . $this->token;
+        }
+
+        $responseHeaders = [];
+        curl_setopt($this->curl, CURLOPT_URL, $url);
+        curl_setopt($this->curl, CURLOPT_HTTPHEADER, $headers);
+        curl_setopt($this->curl, CURLOPT_CUSTOMREQUEST, null);
+        curl_setopt($this->curl, CURLOPT_HTTPGET, true);
+
+        if (null !== $body || 'POST' === $method) {
+            curl_setopt($this->curl, CURLOPT_POSTFIELDS, $body ?? '');
+        }
+
+        // only where needed: curl would keep this method when it follows a redirect
+        if (!\in_array($method, ['GET', 'POST'], true)) {
+            curl_setopt($this->curl, CURLOPT_CUSTOMREQUEST, $method);
+        }
+
+        curl_setopt($this->curl, CURLOPT_HEADERFUNCTION, static function (CurlHandle $curl, string $line) use (&$responseHeaders): int {
+            $parts = explode(':', $line, 2);
+
+            if (isset($parts[1])) {
+                $responseHeaders[strtolower($parts[0])] = trim($parts[1]);
+            }
+
+            return \strlen($line);
+        });
+
+        $content = curl_exec($this->curl);
+
+        if (!\is_string($content)) {
+            throw new RuntimeException($method . ' ' . $url . ': ' . curl_error($this->curl));
+        }
+
+        return new Response(curl_getinfo($this->curl, CURLINFO_RESPONSE_CODE), $responseHeaders, $content);
+    }
+}

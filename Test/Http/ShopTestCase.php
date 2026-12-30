@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace TemplateProvider\Hideprice\Test\Http;
+
+use PHPUnit\Framework\TestCase;
+
+abstract class ShopTestCase extends TestCase
+{
+    /**
+     * Every price of the test catalog, see dev/fixtures.php. The last ones are calculated: the bundle with its option
+     * and the discount of the tier price.
+     */
+    private const array PRICES = [
+        '4711.11', '4622.22', '4533.33', '455.55', '4411.11', '5811.11', '5922.22', '6711.11', '677.77',
+        '7811.11', '7922.22', '8711.11', '877.77', '7388.88', '177.78',
+    ];
+
+    /** @var array<string, Shop> */
+    private static array $customers = [];
+
+    protected static function browserCustomer(string $email, string $storeCode = 'default'): Shop
+    {
+        return self::$customers['browser' . $email . $storeCode] ??= Shop::browserCustomer($email, $storeCode);
+    }
+
+    protected static function apiCustomer(string $email, string $storeCode = 'default'): Shop
+    {
+        return self::$customers['api' . $email . $storeCode] ??= Shop::apiCustomer($email, $storeCode);
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected static function pricesIn(Response $response): array
+    {
+        $text = str_replace(',', '', $response->body);
+
+        return array_values(array_filter(
+            self::PRICES,
+            static fn (string $price): bool => 1 === preg_match('/(?<![\d.])' . preg_quote($price, '/') . '0*(?!\d)/', $text),
+        ));
+    }
+
+    protected static function assertNoPrices(Response $response): void
+    {
+        self::assertSame([], self::pricesIn($response), 'The response contains prices.');
+    }
+
+    protected static function assertPrice(string $price, Response $response): void
+    {
+        self::assertContains($price, self::pricesIn($response), 'Prices found: ' . implode(' ', self::pricesIn($response)));
+    }
+
+    /**
+     * The title tells it from the button in the template of the recently viewed products, which every page contains.
+     */
+    protected static function hasCartButton(Response $response): bool
+    {
+        return 1 === preg_match('/<button[^>]*title="Add(?: |&#x20;)to(?: |&#x20;)Cart"/', $response->body);
+    }
+
+    /**
+     * Unlike assertStringContainsString() this does not print the whole page when it fails.
+     */
+    protected static function assertContainsText(string $text, string $body): void
+    {
+        self::assertTrue(str_contains($body, $text), 'Not found: ' . $text);
+    }
+
+    protected static function assertContainsNoText(string $text, string $body, string $reason = ''): void
+    {
+        self::assertFalse(str_contains($body, $text), 'Found: ' . $text . ' ' . $reason);
+    }
+}
