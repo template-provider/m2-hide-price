@@ -50,11 +50,19 @@ In production mode, `bin/magento setup:di:compile` and `bin/magento setup:static
 | Data in the page source: JSON for the scripts, structured data, meta tags | yes | |
 | Wish list, comparison | yes | yes |
 | Price filter, sorting by price, price in the advanced search | removed; ignored in the address | |
-| RSS feed of special prices | yes | |
-| GraphQL as guest or customer | prices are `null`; filter, sorting and aggregation too | yes |
-| REST as guest or customer | yes, in `products-render-info` and `search` | yes |
+| RSS feeds | for everybody, as soon as prices are hidden from any group | |
+| GraphQL as guest or customer | prices are `null`, options on the wish list have the price `0`; filter, sorting and aggregation too | yes |
+| REST as guest or customer, also asynchronous and bulk | yes, in `products-render-info` and `search` | yes |
 | REST, SOAP and GraphQL as integration or administrator | no | no |
 | Backend, cron, command line | no | no |
+
+Where buying is blocked, the order is refused as well, even if somebody else has filled the cart. This includes the
+checkout for several addresses. The customer group and the store view of the cart decide. Integrations, administrators
+and the backend can still order for these customers.
+
+Magento's GraphQL schema does not allow `null` for the prices of options that were chosen for a wish list
+(`customizable_options.values.price.value` and `bundle_options.values.price`). For those who may not see prices they are
+`0`, which does not mean that the option is free.
 
 An ERP system or a feed that uses an integration token therefore keeps getting prices.
 
@@ -65,18 +73,20 @@ returns prices to everybody.
 ## Limits
 
 - **Cart, checkout, orders and their e-mails show prices.** If a group may buy but not see prices, or a customer filled
-  the cart before the group changed, the price appears there.
+  the cart before the group changed, the price appears there. An asynchronous request about carts and orders is checked
+  when it arrives, not when it is worked off.
 - **Magento treats a product that cannot be bought like a sold out one.** So where buying is blocked, the product cannot
-  be put on the wish list or into the comparison either, unless Magento is set to show products that are out of stock, and the product page shows no
-  options to choose from.
+  be put on the wish list or into the comparison either, unless Magento is set to show products that are out of stock, and
+  the product page shows no options to choose from.
 - **Magento 2.4.8 with the built-in page cache** shows customers the pages of guests, with or without this module
   ([issue 40474](https://github.com/magento/magento2/issues/40474)): a customer who may see prices does not get them, but
   nobody sees a hidden one. Use Varnish, the fix from the issue, or Magento 2.4.9.
 - **E-mails about price changes** that a customer has subscribed to contain the price.
 - **Recently viewed products** are kept in the browser. Prices from the time before logging out can stay there until they
   expire.
-- **RSS feeds are cached for up to ten minutes** by Magento, and everybody gets the same feed. It follows the rules for
-  the visitor who asks first.
+- **GraphQL queries sent by GET with the built-in page cache:** Magento does not separate the answers by customer group
+  there, so a customer who may see prices can get the answer for guests, without prices. Nobody sees a hidden price. Send
+  queries by POST, or use Varnish with the header `X-Magento-Cache-Id`, as Adobe recommends.
 - **Other attributes with a price**, such as your own attribute of the type "Price" or the manufacturer's price, are shown
   if you show them on the product page.
 - **Other extensions** are covered as far as they use Magento's price boxes, search and cart. Extensions with their own
@@ -115,6 +125,7 @@ composer qa         # everything, against all supported versions; takes more tha
 ## History and license
 
 The module started as a merge of `vishwassoni/m2-hide-price` and `dsasmita/magento2-hide-price-not-login`. For version 3.0
-it was written anew from its behaviour, without code from these two.
+it was written anew from its behaviour. Only what existing shops rely on was kept: the paths, labels and order of the
+settings and the name of the module.
 
 [MIT](LICENSE), Copyright Template Provider 24 UG (haftungsbeschränkt)

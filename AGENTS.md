@@ -36,6 +36,7 @@ dev/magento stop        # stop the shop, keep its data
 | `etc/<area>/di.xml` | chooses the viewer and plugins of the area |
 | `Test/Unit` | logic, without Magento running |
 | `Test/Http` | requests to a real shop; every price of the catalog is unique, so a test finds it anywhere in the answer |
+| `Test/Http/CartTest.php` | asynchronous requests, for which it also runs the consumer, and orders |
 | `Test/Browser` | what only the scripts of the shop show |
 | `dev/` | the test shop; `dev/fixtures.php` creates its catalog, customers and store views |
 
@@ -43,6 +44,7 @@ dev/magento stop        # stop the shop, keep its data
 
 - Strict types, constructor injection, plugins instead of preferences, no ObjectManager.
 - A new place that shows prices asks `Access` and gets a line in the README table and an HTTP test.
+- A decision about a customer must be made while the request runs. Cron, consumers and the backend are never restricted.
 - On the storefront the customer group comes from the HTTP context, because the page cache varies by it.
 - Classes of optional modules (GraphQL, Bundle, ConfigurableProduct, Downloadable) appear only in XML, never as a type in PHP.
 - The module must run on PHP 8.3: no newer syntax.

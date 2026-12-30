@@ -3,7 +3,7 @@ name: release
 description: Prepare a release of this module - changelog, checks, tag. Use when a version is to be released. Never pushes or publishes unless the owner asks for exactly that.
 ---
 
-1. `main` is checked out and clean, CI is green.
+1. `master` is checked out and clean, CI is green.
 2. Pick the version by Semantic Versioning from "Unreleased" in `CHANGELOG.md`. Dropping a Magento or PHP version, or
    changing what is hidden with the same settings, is a breaking change.
 3. Read the README as a user: requirements, table, limits, upgrade.

@@ -9,22 +9,25 @@ Read the [notes on the upgrade](README.md#upgrade). Settings of earlier versions
 ### Added
 
 - Magento 2.4.9 and PHP 8.4 and 8.5.
-- GraphQL and REST hide prices from guests and customers of hidden groups. Integrations and administrators still get them.
-- Prices are hidden in tier prices, custom options, bundles, downloads, the JSON and meta tags of the page, the wish list,
-  the comparison and the RSS feed of special prices.
+- GraphQL and REST, also asynchronous and bulk requests, hide prices from guests and customers of hidden groups and refuse
+  their carts and orders. Integrations and administrators are not restricted.
+- Prices are hidden in tier prices, custom options, bundles, downloads, the JSON and meta tags of the page, the wish list
+  and the comparison. RSS feeds contain no prices while they are hidden from any group, because everybody gets the same feed.
 - The price filter, sorting by price and the price field of the advanced search are gone for those who may not see prices.
 - The text in place of the price can be translated.
 
 ### Changed
 
-- The whole module is new, without code from the two modules it started from. All classes of earlier versions are gone.
-- A blocked product is refused before it gets into the cart, also through GraphQL and REST.
+- The whole module is written anew. Only settings, their labels and the name of the module stay. All classes of earlier
+  versions are gone.
+- A blocked product is refused before it gets into the cart, also through GraphQL and REST. If it is there already, the
+  order is refused.
 - The text stands in `<span class="price-hidden">`.
 
 ### Fixed
 
 - Scripts in the text for hidden prices were executed. Only links and simple formatting are allowed now.
-- Configurable products used the price box of simple products and lost their own behaviour.
+- The page of a configurable product did not contain the old price when only a more expensive variant had a special price.
 - An empty selection of groups caused a deprecation warning.
 
 ### Removed
