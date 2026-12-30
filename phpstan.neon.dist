@@ -1,0 +1,15 @@
+parameters:
+    level: max
+    phpVersion:
+        min: 80300
+        max: 80599
+    # Magento's doc comments often promise a value where null is possible
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - Model
+        - Observer
+        - Plugin
+        - Test
+        - registration.php
+includes:
+    - phar://phpstan.phar/conf/bleedingEdge.neon

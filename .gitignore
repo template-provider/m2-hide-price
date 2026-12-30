@@ -1,1 +1,5 @@
-.idea
+/.idea
+/.phpunit.cache
+/build
+/Test/Browser/node_modules
+/vendor

@@ -1,0 +1,23 @@
+* text=auto eol=lf
+*.png binary
+
+# not part of the package
+/.claude export-ignore
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/composer-dependency-analyser.php export-ignore
+/composer.lock export-ignore
+/dev export-ignore
+/docs export-ignore
+/infection.json5 export-ignore
+/phpcs.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.http.xml.dist export-ignore
+/phpunit.xml.dist export-ignore
+/rector.php export-ignore
+/renovate.json export-ignore
+/Test export-ignore
