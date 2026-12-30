@@ -88,7 +88,7 @@
             "Composer\\Config::disableProcessTimeout",
             "@check",
             "@mutation",
-            "@composer audit --locked",
+            "@composer audit --locked --abandoned=report",
             "dev/magento all"
         ]
     },
