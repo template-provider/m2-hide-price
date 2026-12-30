@@ -1,7 +1,23 @@
 <?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../../lib/internal/Magento/Framework/ObjectManager/etc/config.xsd">
-    <preference for="Magento\Catalog\Pricing\Render\FinalPriceBox"
-                type="TemplateProvider\Hideprice\Pricing\Render\FinalPriceBox" />
-    <preference for="Magento\ConfigurableProduct\Pricing\Render\FinalPriceBox"
-                type="TemplateProvider\Hideprice\Pricing\Render\FinalPriceBox" />
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="TemplateProvider\Hideprice\Model\Viewer\ViewerInterface"
+                type="TemplateProvider\Hideprice\Model\Viewer\UnrestrictedViewer"/>
+
+    <type name="Magento\Framework\Pricing\Render\PriceBox">
+        <plugin name="template_provider_hide_price_box" type="TemplateProvider\Hideprice\Plugin\Pricing\HidePriceBox"/>
+    </type>
+    <type name="Magento\Framework\Pricing\Render">
+        <plugin name="template_provider_hide_price_amount" type="TemplateProvider\Hideprice\Plugin\Pricing\HideAmount"/>
+    </type>
+    <type name="Magento\Catalog\Ui\DataProvider\Product\ProductRenderCollectorComposite">
+        <plugin name="template_provider_hide_price_information"
+                type="TemplateProvider\Hideprice\Plugin\Catalog\ErasePriceInformation"/>
+    </type>
+    <type name="Magento\Search\Api\SearchInterface">
+        <plugin name="template_provider_hide_price_ignore" type="TemplateProvider\Hideprice\Plugin\Search\IgnorePrice"/>
+    </type>
+    <type name="Magento\Quote\Model\Quote">
+        <plugin name="template_provider_hide_price_reject_product"
+                type="TemplateProvider\Hideprice\Plugin\Quote\RejectProduct"/>
+    </type>
 </config>
