@@ -1,0 +1,60 @@
+name: Security
+
+# Also runs without a push: a new advisory shows up overnight.
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Advisories for dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: composer audit --locked --abandoned=report
+
+  secrets:
+    name: Secrets in the history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks
+        run: docker run --rm --volume "$PWD:/code:ro" "$IMAGE" git --no-banner --redact --verbose /code
+        env:
+          IMAGE: zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f # v8.30.1
+
+  code:
+    name: Code and configuration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: semgrep
+        run: >-
+          docker run --rm --volume "$PWD:/src:ro" "$IMAGE" semgrep scan --metrics=off --error
+          --config p/php --config p/security-audit --config p/secrets --config p/github-actions /src
+        env:
+          IMAGE: semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402 # 1.190.0
+      - name: trivy
+        if: ${{ !cancelled() }}
+        run: >-
+          docker run --rm --volume "$PWD:/src:ro" "$IMAGE" fs --quiet --scanners vuln,secret,misconfig
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 /src
+        env:
+          IMAGE: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 # 0.77.0

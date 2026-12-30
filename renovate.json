@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommits"],
+  "schedule": ["before 6am on monday"],
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on the first day of the month"] },
+  "packageRules": [
+    {
+      "description": "Development tools in one pull request",
+      "matchDepTypes": ["require-dev", "devDependencies"],
+      "groupName": "development tools"
+    },
+    {
+      "description": "Which Magento and PHP versions the module supports is decided by a human",
+      "matchPackageNames": ["magento/**", "php"],
+      "matchDepTypes": ["require"],
+      "enabled": false
+    },
+    {
+      "description": "These versions belong to the Magento versions they are tested with",
+      "matchFileNames": ["dev/compose.yaml"],
+      "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images of the scanners in the workflows",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.yml$/"],
+      "matchStrings": ["IMAGE: (?<depName>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+) # (?<currentValue>\\S+)"],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}
