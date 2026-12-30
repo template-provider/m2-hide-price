@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="TemplateProvider\Hideprice\Model\Viewer\ViewerInterface"
+                type="TemplateProvider\Hideprice\Model\Viewer\ApiViewer"/>
+
+    <!-- Shops without these GraphQL modules are fine: a plugin for a class that does not exist is never used. -->
+    <type name="Magento\CatalogGraphQl\Model\Resolver\Product\PriceRange">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePriceRange"/>
+    </type>
+    <type name="Magento\BundleGraphQl\Model\Resolver\PriceRange">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePriceRange"/>
+    </type>
+    <type name="Magento\CatalogGraphQl\Model\Resolver\Product\Price">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePrice"/>
+    </type>
+    <type name="Magento\CatalogGraphQl\Model\Resolver\Product\SpecialPrice">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePrice"/>
+    </type>
+    <type name="Magento\CatalogCustomerGraphQl\Model\Resolver\PriceTiers">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePrice"/>
+    </type>
+    <type name="Magento\CatalogCustomerGraphQl\Model\Resolver\TierPrices">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePrice"/>
+    </type>
+    <type name="Magento\BundleGraphQl\Model\Resolver\BundlePriceDetails">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePrice"/>
+    </type>
+    <type name="Magento\CatalogGraphQl\Model\Resolver\Product\Options">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HideOptionPrices"/>
+    </type>
+    <type name="Magento\BundleGraphQl\Model\Resolver\Links\Collection">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HideOptionPrices"/>
+    </type>
+    <type name="Magento\DownloadableGraphQl\Model\ConvertLinksToArray">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HideOptionPrices"/>
+    </type>
+    <type name="Magento\CatalogGraphQl\Model\Resolver\Product\ProductCustomAttributes">
+        <plugin name="template_provider_hide_price"
+                type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePriceAttributes"/>
+    </type>
+</config>
