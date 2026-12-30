@@ -15,6 +15,22 @@ use TemplateProvider\Hideprice\Model\AmountEraser;
 #[CoversClass(AmountEraser::class)]
 final class AmountEraserTest extends TestCase
 {
+    public function test_required_fields_become_zero(): void
+    {
+        $options = [['label' => 'Extra', 'values' => [
+            ['label' => 'Engraving', 'price' => ['type' => 'FIXED', 'units' => '$', 'value' => '455.55']],
+            ['label' => 'Plain', 'quantity' => 1.0, 'price' => 677.77],
+        ]]];
+
+        self::assertSame(
+            [['label' => 'Extra', 'values' => [
+                ['label' => 'Engraving', 'price' => ['type' => 'FIXED', 'units' => '$', 'value' => 0]],
+                ['label' => 'Plain', 'quantity' => 1.0, 'price' => 0],
+            ]]],
+            (new AmountEraser())->eraseFromRequiredFields($options),
+        );
+    }
+
     public function test_json_keeps_everything_but_the_amounts(): void
     {
         $json = <<<'JSON'

@@ -47,7 +47,7 @@ test('a customer of an allowed group sees the price of the variant and buys it',
   await expect(size.locator('option')).toHaveCount(3);
   await size.selectOption({ index: 2 });
 
-  await expect(page.locator('.product-info-main .price-box')).toContainText('$5,922.22');
+  await expect(page.locator('.product-info-main .price-box')).toContainText('$5,888.88');
   await page.locator('#product-addtocart-button').click();
   await expect(page.locator('.message-success')).toContainText('shopping cart');
 });

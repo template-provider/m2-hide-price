@@ -3,7 +3,16 @@
     <event name="catalog_product_is_salable_after">
         <observer name="template_provider_hide_price" instance="TemplateProvider\Hideprice\Observer\HideAddToCart"/>
     </event>
+    <event name="rss_catalog_category_xml_callback">
+        <observer name="template_provider_hide_price" instance="TemplateProvider\Hideprice\Observer\ForbidPricesInFeed"/>
+    </event>
+    <event name="rss_catalog_new_xml_callback">
+        <observer name="template_provider_hide_price" instance="TemplateProvider\Hideprice\Observer\ForbidPricesInFeed"/>
+    </event>
     <event name="rss_catalog_special_xml_callback">
+        <observer name="template_provider_hide_price" instance="TemplateProvider\Hideprice\Observer\ForbidPricesInFeed"/>
+    </event>
+    <event name="rss_wishlist_xml_callback">
         <observer name="template_provider_hide_price" instance="TemplateProvider\Hideprice\Observer\ForbidPricesInFeed"/>
     </event>
 </config>

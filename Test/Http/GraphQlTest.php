@@ -74,13 +74,18 @@ final class GraphQlTest extends ShopTestCase
 
         yield 'variants' => [
             $product('configurable', '... on ConfigurableProduct { variants { product { sku ' . $range . ' } } } ' . $range),
-            '5922.22',
+            '5888.88',
         ];
 
         yield 'bundle' => [
             $product('bundle', $range . ' ... on BundleProduct { price_details { main_price main_final_price }
                 items { options { label price product { sku ' . $range . ' } } } }'),
             '677.77',
+        ];
+
+        yield 'fixed product taxes' => [
+            $product('simple', 'price_range { minimum_price { final_price { value } fixed_product_taxes { label amount { value } } } }'),
+            '4622.22',
         ];
 
         yield 'grouped' => [
@@ -92,6 +97,35 @@ final class GraphQlTest extends ShopTestCase
             $product('downloadable', $range . ' ... on DownloadableProduct { downloadable_product_links { title price } }'),
             '877.77',
         ];
+    }
+
+    /**
+     * The prices of these options cannot be null in the schema of Magento.
+     */
+    public function test_wishlist_contains_no_price_of_an_option(): void
+    {
+        $product = Shop::integration()->rest('GET', 'products/simple');
+        $custom = base64_encode('custom-option/' . $product->integer('options', 0, 'option_id') . '/' . $product->integer('options', 0, 'values', 0, 'option_type_id'));
+        $bundle = Shop::integration()->rest('GET', 'products/bundle');
+        $selection = base64_encode('bundle/' . $bundle->integer('extension_attributes', 'bundle_product_options', 0, 'option_id') . '/' . $bundle->integer('extension_attributes', 'bundle_product_options', 0, 'product_links', 0, 'id') . '/1');
+        $answers = [];
+
+        foreach (['hidden@example.com', 'trusted@example.com'] as $email) {
+            $customer = self::apiCustomer($email, 'no_price');
+            $wishlist = $customer->graphQl('{ customer { wishlists { id } } }')->integer('data', 'customer', 'wishlists', 0, 'id');
+            $answers[$email] = $customer->graphQl('mutation { addProductsToWishlist(wishlistId: ' . $wishlist . ', wishlistItems: [
+                {sku: "simple", quantity: 1, selected_options: ["' . $custom . '"]}, {sku: "bundle", quantity: 1, selected_options: ["' . $selection . '"]}
+            ]) { user_errors { message } wishlist { items_v2 { items { product { sku }
+                customizable_options { label values { label price { value } } }
+                ... on BundleWishlistItem { bundle_options { label values { label price } } } } } } } }');
+            self::assertAnswered($answers[$email]);
+            self::assertContainsText('Engraving', $answers[$email]->body);
+            self::assertContainsText('Machine plain', $answers[$email]->body);
+        }
+
+        self::assertNoPrices($answers['hidden@example.com']);
+        self::assertPrice('455.55', $answers['trusted@example.com']);
+        self::assertPrice('677.77', $answers['trusted@example.com']);
     }
 
     public function test_price_is_no_aggregation(): void

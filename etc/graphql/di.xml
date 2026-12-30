@@ -38,4 +38,15 @@
         <plugin name="template_provider_hide_price"
                 type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePriceAttributes"/>
     </type>
+    <type name="Magento\WeeeGraphQl\Model\Resolver\FixedProductTax">
+        <plugin name="template_provider_hide_price" type="TemplateProvider\Hideprice\Plugin\GraphQl\HidePrice"/>
+    </type>
+    <type name="Magento\WishlistGraphQl\Model\WishlistItem\DataProvider\CustomizableOptionValueInterface">
+        <plugin name="template_provider_hide_price"
+                type="TemplateProvider\Hideprice\Plugin\GraphQl\HideSelectedOptionPrices"/>
+    </type>
+    <type name="Magento\Bundle\Model\Product\BundleOptionDataProvider">
+        <plugin name="template_provider_hide_price"
+                type="TemplateProvider\Hideprice\Plugin\GraphQl\HideSelectedOptionPrices"/>
+    </type>
 </config>

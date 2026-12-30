@@ -10,7 +10,7 @@ use Magento\Framework\Event\ObserverInterface;
 use TemplateProvider\Hideprice\Model\Access;
 
 /**
- * The RSS feed of special products has a flag of its own.
+ * RSS feeds have a flag of their own.
  */
 class ForbidPricesInFeed implements ObserverInterface
 {
@@ -22,7 +22,7 @@ class ForbidPricesInFeed implements ObserverInterface
     {
         $product = $observer->getData('product');
 
-        if ($product instanceof DataObject && !$this->access->canSeePrices()) {
+        if ($product instanceof DataObject && !$this->access->canFeedsContainPrices()) {
             $product->setData('allowed_price_in_rss', false);
         }
     }

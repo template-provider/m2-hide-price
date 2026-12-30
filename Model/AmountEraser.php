@@ -57,6 +57,26 @@ class AmountEraser
     }
 
     /**
+     * Chosen options in GraphQL: their prices cannot be null, so they become 0.
+     *
+     * @param array<mixed> $fields
+     *
+     * @return array<mixed>
+     */
+    public function eraseFromRequiredFields(array $fields): array
+    {
+        foreach ($fields as $name => $value) {
+            if ('price' === $name) {
+                $fields[$name] = \is_array($value) ? array_replace($value, ['value' => 0]) : 0;
+            } elseif (\is_array($value)) {
+                $fields[$name] = $this->eraseFromRequiredFields($value);
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
      * Price information as objects: empties them and everything in them.
      */
     public function eraseFromObject(object $object): void

@@ -110,6 +110,8 @@ $config->saveConfig('web/url/use_store', '1');
 $config->saveConfig('rss/config/active', '1');
 $config->saveConfig('rss/catalog/special', '1');
 $config->saveConfig('rss/catalog/category', '1');
+$config->saveConfig('rss/catalog/new', '1');
+$config->saveConfig('rss/wishlist/active', '1');
 $config->saveConfig('oauth/consumer/enable_integration_as_bearer', '1');
 $config->saveConfig('customer/captcha/enable', '0');
 $storeManager->reinitStores();
@@ -149,6 +151,10 @@ $newProduct = static function (string $sku, string $type, ?float $price) use ($o
 $simple = $newProduct('simple', 'simple', 4711.11)
     ->setSpecialPrice(4622.22)
     ->setSpecialToDate('2099-12-31')
+    ->setDescription('Drills and saws')
+    ->setShortDescription('Drills')
+    ->setNewsFromDate('2020-01-01')
+    ->setNewsToDate('2099-12-31')
     ->setTierPrice([
         ['website_id' => 0, 'cust_group' => 32000, 'price_qty' => 10, 'price' => 4533.33],
     ]);
@@ -185,11 +191,13 @@ $attribute = $objectManager->get(EavConfig::class)->getAttribute('catalog_produc
 $variantIds = [];
 $optionValues = [];
 
-foreach (['small' => 5811.11, 'large' => 5922.22] as $size => $price) {
+// Only the more expensive variant has a special price
+foreach (['small' => [5811.11, null], 'large' => [5922.22, 5888.88]] as $size => [$price, $specialPrice]) {
     $valueId = $attribute->getSource()->getOptionId(ucfirst($size));
     $variant = $newProduct('variant-' . $size, 'simple', $price)
         ->setVisibility(Visibility::VISIBILITY_NOT_VISIBLE)
-        ->setData('machine_size', $valueId);
+        ->setData('machine_size', $valueId)
+        ->setSpecialPrice($specialPrice);
     $variantIds[] = (int) $products->save($variant)->getId();
     $optionValues[] = ['label' => ucfirst($size), 'attribute_id' => $attribute->getId(), 'value_index' => $valueId];
 }
