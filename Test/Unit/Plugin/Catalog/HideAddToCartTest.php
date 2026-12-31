@@ -33,8 +33,11 @@ final class HideAddToCartTest extends TestCase
         $access->method('canAddToCart')->willReturn($canAddToCart);
         $calculation = new PriceCalculation();
         $plugin = new HideAddToCart($access, $calculation);
-        $ask = static fn (): mixed => $plugin->afterIsSalable(self::createStub(Product::class), $isSalable);
 
-        self::assertSame($expected, $isCalculatingPrice ? $calculation->run($ask) : $ask());
+        foreach ([$plugin->afterIsSalable(...), $plugin->afterGetIsSalable(...)] as $method) {
+            $ask = static fn (): mixed => $method(self::createStub(Product::class), $isSalable);
+
+            self::assertSame($expected, $isCalculatingPrice ? $calculation->run($ask) : $ask());
+        }
     }
 }

@@ -24,4 +24,12 @@ class HideAddToCart
     {
         return $this->priceCalculation->isRunning() || $this->access->canAddToCart() ? $result : false;
     }
+
+    /**
+     * For configurable products this one does not call the other.
+     */
+    public function afterGetIsSalable(Product $subject, mixed $result): mixed
+    {
+        return $this->afterIsSalable($subject, $result);
+    }
 }

@@ -89,6 +89,9 @@ final class StoreViewTest extends ShopTestCase
         $customer = self::browserCustomer('hidden@example.com', 'open');
         $productId = Shop::integration()->rest('GET', 'products/plain')->integer('id');
         $customer->post('wishlist/index/add/', ['product' => $productId]);
+        $customer->post('wishlist/index/add/', ['product' => Shop::integration()->rest('GET', 'products/configurable')->integer('id')]);
+        self::assertContainsText('data-role="all-tocart"', $customer->get('wishlist/')->body);
+        self::assertContainsNoText('data-role="all-tocart"', $customer->in('no_cart')->get('wishlist/')->body);
         $customer->post('catalog/product_compare/add/', ['product' => $productId]);
 
         foreach (['plain.html', 'configurable.html', 'machines.html', 'wishlist/'] as $path) {
