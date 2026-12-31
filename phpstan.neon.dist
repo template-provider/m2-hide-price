@@ -1,3 +1,4 @@
+# Level max, bleeding edge and the rules of the extensions, without a baseline. An exception carries its reason here.
 parameters:
     level: max
     phpVersion:
@@ -11,5 +12,51 @@ parameters:
         - Plugin
         - Test
         - registration.php
+    type_coverage:
+        return: 100
+        param: 100
+        property: 100
+        constant: 100
+    ignoreErrors:
+        # public since 3.0.0: other modules may ask without a store view
+        -
+            identifier: ergebnis.noParameterWithNullDefaultValue
+            path: Model/Access.php
+            count: 2
+        -
+            identifier: ergebnis.noParameterWithNullDefaultValue
+            path: Model/Settings.php
+            count: 2
+        # the command line of the test shop: a consumer, the settings and orders without a request
+        -
+            identifier: disallowed.function
+            path: Test/Http/Shop.php
+            count: 2
+        # the test is about a calculation that fails
+        -
+            identifier: shipmonk.checkedExceptionInCallable
+            path: Test/Unit/Model/PriceCalculationTest.php
+            count: 1
+    # Magento needs classes that it can extend, and HTTP tests extend a common class. No value has a meaning here: no store
+    # view, no customer group. The remaining rules stay on.
+    ergebnis:
+        final:
+            enabled: false
+        noExtends:
+            enabled: false
+        noIsset:
+            enabled: false
+        noNamedArgument:
+            enabled: false
+        noNullableReturnTypeDeclaration:
+            enabled: false
+        noParameterWithNullableTypeDeclaration:
+            enabled: false
+        noTernary:
+            enabled: false
 includes:
     - phar://phpstan.phar/conf/bleedingEdge.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-dangerous-calls.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-execution-calls.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-insecure-calls.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-loose-calls.neon

@@ -105,7 +105,7 @@ final class StoreScopeTest extends ShopTestCase
         $response = (new Shop('all'))->rest('GET', RestTest::SEARCH);
 
         self::assertContainsNoText('price_bucket', $response->body);
-        self::assertContainsNoText('price_bucket', (new Shop())->rest('GET', RestTest::SEARCH . '&___store=open')->body);
+        self::assertContainsNoText('price_bucket', (new Shop('default'))->rest('GET', RestTest::SEARCH . '&___store=open')->body);
     }
 
     public function test_other_ways_to_name_a_store_view_do_not_help(): void
@@ -113,7 +113,7 @@ final class StoreScopeTest extends ShopTestCase
         self::assertNoPrices((new Shop('admin'))->graphQl(GraphQlTest::PRICE_RANGE));
         self::assertNoPrices((new Shop('all'))->graphQl(GraphQlTest::PRICE_RANGE));
 
-        $guest = new Shop();
+        $guest = new Shop('default');
         $guest->get('?___store=open');
         self::assertNoPrices($guest->rest('GET', RestTest::RENDER_INFO . '&___store=open&store_id=2'));
         self::assertNoPrices($guest->get('simple.html?___store=open'));

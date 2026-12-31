@@ -43,7 +43,7 @@ class Settings
 
     public function getPriceReplacement(): string
     {
-        return trim($this->getValue('hide_price_text'));
+        return trim($this->getValue('hide_price_text', null));
     }
 
     private function isActiveFor(string $setting, int $customerGroupId, ?int $storeId): bool
@@ -76,7 +76,7 @@ class Settings
         return array_filter($groupIds, static fn (string $groupId): bool => '' !== $groupId);
     }
 
-    private function getValue(string $setting, ?int $storeId = null): string
+    private function getValue(string $setting, ?int $storeId): string
     {
         $value = $this->scopeConfig->getValue(self::PATH . $setting, ScopeInterface::SCOPE_STORE, $storeId);
 

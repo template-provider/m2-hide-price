@@ -19,6 +19,7 @@
         "ext-curl": "*",
         "bitexpert/phpstan-magento": "^0.45",
         "ergebnis/composer-normalize": "^2.48",
+        "ergebnis/phpstan-rules": "^2.0",
         "friendsofphp/php-cs-fixer": "^3.95",
         "infection/infection": "^0.31",
         "magento/magento-coding-standard": "^40",
@@ -29,11 +30,15 @@
         "magento/module-swatches": "^100.4.7",
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
         "phpunit/phpunit": "^12.5",
         "rector/rector": "^2.2",
-        "shipmonk/composer-dependency-analyser": "^1.8"
+        "shipmonk/composer-dependency-analyser": "^1.8",
+        "shipmonk/phpstan-rules": "^4.0",
+        "spaze/phpstan-disallowed-calls": "^4.0",
+        "tomasvotruba/type-coverage": "^2.0"
     },
     "repositories": [
         {

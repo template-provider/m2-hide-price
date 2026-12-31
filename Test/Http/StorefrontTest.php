@@ -13,7 +13,7 @@ final class StorefrontTest extends ShopTestCase
     #[DataProvider('pages')]
     public function test_guest_sees_no_price(string $path, string $price): void
     {
-        $response = (new Shop())->get($path);
+        $response = (new Shop('default'))->get($path);
 
         self::assertSame(200, $response->status);
         self::assertNoPrices($response);
@@ -140,7 +140,7 @@ final class StorefrontTest extends ShopTestCase
         // Magento puts feeds into a cache for everybody, and the address chooses the customer group and the store view
         foreach (['', '?cid=' . Shop::fixtures()->integer('groupIds', 'Trusted')] as $query) {
             foreach (['1', '2'] as $storeId) {
-                foreach ([new Shop('open'), self::browserCustomer('trusted@example.com'), new Shop()] as $shop) {
+                foreach ([new Shop('open'), self::browserCustomer('trusted@example.com'), new Shop('default')] as $shop) {
                     $response = $shop->get($path . 'store_id/' . $storeId . '/' . $query);
 
                     self::assertContainsText('Machine simple', $response->body);
@@ -166,7 +166,7 @@ final class StorefrontTest extends ShopTestCase
             Shop::hidePrices(false);
 
             foreach (self::feeds() as [$path]) {
-                self::assertPrice('4622.22', (new Shop())->get($path . 'store_id/1/'));
+                self::assertPrice('4622.22', (new Shop('default'))->get($path . 'store_id/1/'));
             }
         } finally {
             Shop::hidePrices(true);
@@ -175,7 +175,7 @@ final class StorefrontTest extends ShopTestCase
 
     public function test_price_is_no_filter_and_no_sort_order(): void
     {
-        $category = (new Shop())->get('machines.html');
+        $category = (new Shop('default'))->get('machines.html');
 
         self::assertContainsNoText('price=', $category->body);
         self::assertContainsNoText('<option value="price"', $category->body);
@@ -184,14 +184,14 @@ final class StorefrontTest extends ShopTestCase
 
     public function test_price_in_the_address_does_not_filter(): void
     {
-        $response = (new Shop())->get('machines.html?price=7000-9000');
+        $response = (new Shop('default'))->get('machines.html?price=7000-9000');
 
         self::assertContainsText('Machine simple', $response->body);
     }
 
     public function test_price_in_the_address_does_not_sort(): void
     {
-        $guest = new Shop();
+        $guest = new Shop('default');
 
         self::assertSame(
             self::productNames($guest->get('machines.html?product_list_order=price&product_list_dir=asc')),
@@ -201,7 +201,7 @@ final class StorefrontTest extends ShopTestCase
 
     public function test_advanced_search_has_no_price_field(): void
     {
-        $guest = new Shop();
+        $guest = new Shop('default');
 
         $customer = self::browserCustomer('trusted@example.com');
 
@@ -219,15 +219,15 @@ final class StorefrontTest extends ShopTestCase
 
     public function test_guest_has_no_add_to_cart_button(): void
     {
-        self::assertFalse(self::hasCartButton((new Shop())->get('simple.html')));
-        self::assertFalse(self::hasCartButton((new Shop())->get('machines.html')));
+        self::assertFalse(self::hasCartButton((new Shop('default'))->get('simple.html')));
+        self::assertFalse(self::hasCartButton((new Shop('default'))->get('machines.html')));
         self::assertTrue(self::hasCartButton(self::browserCustomer('trusted@example.com')->get('simple.html')));
         self::assertTrue(self::hasCartButton(self::browserCustomer('trusted@example.com')->get('machines.html')));
     }
 
     public function test_guest_cannot_add_to_the_cart_with_a_form_of_his_own(): void
     {
-        $guest = new Shop();
+        $guest = new Shop('default');
         $guest->post('checkout/cart/add/', ['product' => self::product('simple')->integer('id'), 'qty' => 1]);
 
         self::assertContainsNoText('Machine simple', $guest->get('customer/section/load/?sections=cart')->body);

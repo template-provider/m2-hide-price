@@ -29,7 +29,7 @@ class CartStore
         $maskedIds = [];
 
         foreach ($requests as $parameters) {
-            foreach (array_values((array) $parameters) as $position => $parameter) {
+            foreach (\is_array($parameters) ? array_values($parameters) : [$parameters] as $position => $parameter) {
                 $id = match (true) {
                     $parameter instanceof CartItemInterface => $parameter->getQuoteId(),
                     $parameter instanceof CartInterface => $parameter->getId(),

@@ -20,7 +20,7 @@ final class RestTest extends ShopTestCase
 
     public function test_render_information_contains_no_price(): void
     {
-        foreach ([new Shop(), self::apiCustomer('hidden@example.com')] as $shop) {
+        foreach ([new Shop('default'), self::apiCustomer('hidden@example.com')] as $shop) {
             $response = $shop->rest('GET', self::RENDER_INFO);
 
             self::assertSame(200, $response->status, $response->body);
@@ -35,7 +35,7 @@ final class RestTest extends ShopTestCase
     {
         $aggregations = static fn (Shop $shop): array => array_column($shop->rest('GET', self::SEARCH)->list('aggregations', 'buckets'), 'name');
 
-        self::assertNotContains('price_bucket', $aggregations(new Shop()));
+        self::assertNotContains('price_bucket', $aggregations(new Shop('default')));
         self::assertContains('price_bucket', $aggregations(self::apiCustomer('trusted@example.com')));
         self::assertContains('price_bucket', $aggregations(Shop::integration()));
     }
@@ -46,7 +46,7 @@ final class RestTest extends ShopTestCase
             . '&searchCriteria[filterGroups][1][filters][0][value]=8000';
         $hits = static fn (Shop $shop): int => $shop->rest('GET', self::SEARCH . $filter)->integer('total_count');
 
-        self::assertGreaterThan(1, $hits(new Shop()));
+        self::assertGreaterThan(1, $hits(new Shop('default')));
         self::assertSame(1, $hits(Shop::integration()));
     }
 
@@ -61,7 +61,7 @@ final class RestTest extends ShopTestCase
 
     public function test_guest_cannot_add_to_the_cart(): void
     {
-        $guest = new Shop();
+        $guest = new Shop('default');
         $cartId = $guest->rest('POST', 'guest-carts')->text();
         $response = $guest->rest('POST', 'guest-carts/' . $cartId . '/items', self::item($cartId));
 

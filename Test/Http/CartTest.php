@@ -30,7 +30,7 @@ final class CartTest extends ShopTestCase
     #[DataProvider('kinds')]
     public function test_guest_cannot_add_to_the_cart_later(string $kind): void
     {
-        $guest = new Shop();
+        $guest = new Shop('default');
         $cartId = $guest->rest('POST', 'guest-carts')->text();
         $response = 'async/' === $kind
             ? $guest->rest('POST', 'guest-carts/' . $cartId . '/items', self::item($cartId), $kind)
@@ -92,14 +92,14 @@ final class CartTest extends ShopTestCase
 
     public function test_guest_can_still_do_other_things_later(): void
     {
-        $response = (new Shop())->rest('POST', 'customers/isEmailAvailable', ['customerEmail' => 'new@example.com'], 'async/');
+        $response = (new Shop('default'))->rest('POST', 'customers/isEmailAvailable', ['customerEmail' => 'new@example.com'], 'async/');
 
         self::assertSame(202, $response->status, $response->body);
     }
 
     public function test_guest_cannot_order_what_an_integration_has_put_into_the_cart(): void
     {
-        $guest = new Shop();
+        $guest = new Shop('default');
         [$cartId, $quoteId] = self::filledCart($guest);
 
         foreach (['', 'async/'] as $kind) {
@@ -116,7 +116,7 @@ final class CartTest extends ShopTestCase
 
     public function test_integration_can_order_for_a_guest_who_cannot(): void
     {
-        [, $quoteId] = self::filledCart(new Shop());
+        [, $quoteId] = self::filledCart(new Shop('default'));
         $integration = Shop::integration();
         $order = $integration->rest('PUT', 'carts/' . $quoteId . '/order', ['paymentMethod' => ['method' => 'checkmo']]);
 

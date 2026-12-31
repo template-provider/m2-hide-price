@@ -21,7 +21,7 @@ final class PageCacheTest extends ShopTestCase
         $path .= '?cache=' . bin2hex(random_bytes(4));
         $visitors = [
             'trusted' => self::browserCustomer('trusted@example.com'),
-            'guest' => new Shop(),
+            'guest' => new Shop('default'),
             'hidden' => self::browserCustomer('hidden@example.com'),
         ];
 
@@ -51,6 +51,6 @@ final class PageCacheTest extends ShopTestCase
             self::assertSame($isHidden, [] === self::pricesIn(Shop::apiCustomer('moving@example.com')->graphQl(GraphQlTest::PRICE_RANGE)), $group);
         }
 
-        self::assertNoPrices((new Shop())->get('simple.html'));
+        self::assertNoPrices((new Shop('default'))->get('simple.html'));
     }
 }

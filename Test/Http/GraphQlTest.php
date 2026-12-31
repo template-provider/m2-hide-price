@@ -17,7 +17,7 @@ final class GraphQlTest extends ShopTestCase
     #[DataProvider('queries')]
     public function test_guest_gets_no_price(string $query, string $price): void
     {
-        $response = (new Shop())->graphQl($query);
+        $response = (new Shop('default'))->graphQl($query);
 
         self::assertAnswered($response);
         self::assertNoPrices($response);
@@ -132,7 +132,7 @@ final class GraphQlTest extends ShopTestCase
     {
         $query = '{ products(search: "machine") { aggregations { attribute_code } } }';
 
-        self::assertContainsNoText('"price"', (new Shop())->graphQl($query)->body);
+        self::assertContainsNoText('"price"', (new Shop('default'))->graphQl($query)->body);
         self::assertContainsText('"price"', self::apiCustomer('trusted@example.com')->graphQl($query)->body);
     }
 
@@ -140,7 +140,7 @@ final class GraphQlTest extends ShopTestCase
     {
         $query = '{ products(search: "machine", filter: {price: {from: "9000", to: "9999"}}) { total_count } }';
 
-        self::assertGreaterThan(1, (new Shop())->graphQl($query)->integer('data', 'products', 'total_count'));
+        self::assertGreaterThan(1, (new Shop('default'))->graphQl($query)->integer('data', 'products', 'total_count'));
         self::assertSame(1, self::apiCustomer('trusted@example.com')->graphQl($query)->integer('data', 'products', 'total_count'));
     }
 
@@ -151,13 +151,13 @@ final class GraphQlTest extends ShopTestCase
             ->graphQl('{ products(search: "machine", sort: {price: ASC}) { items { sku } } }')
             ->text('data', 'products', 'items', 0, 'sku');
 
-        self::assertSame('simple', $first(new Shop()));
+        self::assertSame('simple', $first(new Shop('default')));
         self::assertSame('plain', $first(self::apiCustomer('trusted@example.com')));
     }
 
     public function test_guest_cannot_add_to_the_cart(): void
     {
-        [$body, $cart] = self::addToCart(new Shop());
+        [$body, $cart] = self::addToCart(new Shop('default'));
 
         self::assertSame([], $cart, $body);
     }

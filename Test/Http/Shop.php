@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace TemplateProvider\Hideprice\Test\Http;
 
+use ArrayObject;
 use CurlHandle;
 use RuntimeException;
 
@@ -20,7 +21,7 @@ final class Shop
 
     private string $backendFormKey = '';
 
-    public function __construct(private string $storeCode = 'default')
+    public function __construct(private string $storeCode)
     {
         $this->curl = curl_init();
         curl_setopt_array($this->curl, [
@@ -62,7 +63,7 @@ final class Shop
 
     public static function backendUser(): self
     {
-        $shop = new self();
+        $shop = new self('default');
         $shop->readFormKey($shop->backend('admin'));
         $page = $shop->backend('admin', ['login' => ['username' => 'admin', 'password' => 'Password-123']]);
         $shop->readFormKey($page);
@@ -112,13 +113,13 @@ final class Shop
     /**
      * A page of the backend, after the login of the administrator.
      *
-     * @param null|array<string, mixed> $fields
+     * @param array<string, mixed> $fields without them the page is only opened
      */
-    public function backend(string $path, ?array $fields = null): Response
+    public function backend(string $path, array $fields = []): Response
     {
         $url = $this->url('backend/' . $path);
 
-        return null === $fields
+        return [] === $fields
             ? $this->send('GET', $url)
             : $this->send('POST', $url, http_build_query($fields + ['form_key' => $this->backendFormKey]));
     }
@@ -171,15 +172,15 @@ final class Shop
 
     /**
      * @param non-empty-string $method
-     * @param null|array<mixed> $body
+     * @param array<mixed> $body
      * @param string $kind empty, "async/" or "async/bulk/"
      */
-    public function rest(string $method, string $path, ?array $body = null, string $kind = ''): Response
+    public function rest(string $method, string $path, array $body = [], string $kind = ''): Response
     {
         return $this->send(
             $method,
             $this->url('rest/' . $this->storeCode . '/' . $kind . 'V1/' . $path),
-            null === $body ? null : json_encode($body, JSON_THROW_ON_ERROR),
+            [] === $body ? '' : json_encode($body, JSON_THROW_ON_ERROR),
             ['Content-Type: application/json', 'Accept: application/json'],
         );
     }
@@ -233,20 +234,21 @@ final class Shop
      * @param non-empty-string $url
      * @param list<string> $headers
      */
-    private function send(string $method, string $url, ?string $body = null, array $headers = []): Response
+    private function send(string $method, string $url, string $body = '', array $headers = []): Response
     {
         if (null !== $this->token) {
             $headers[] = 'Authorization: Bearer ' . $this->token;
         }
 
-        $responseHeaders = [];
+        /** @var ArrayObject<string, string> $responseHeaders */
+        $responseHeaders = new ArrayObject();
         curl_setopt($this->curl, CURLOPT_URL, $url);
         curl_setopt($this->curl, CURLOPT_HTTPHEADER, $headers);
         curl_setopt($this->curl, CURLOPT_CUSTOMREQUEST, null);
         curl_setopt($this->curl, CURLOPT_HTTPGET, true);
 
-        if (null !== $body || 'POST' === $method) {
-            curl_setopt($this->curl, CURLOPT_POSTFIELDS, $body ?? '');
+        if ('' !== $body || 'POST' === $method) {
+            curl_setopt($this->curl, CURLOPT_POSTFIELDS, $body);
         }
 
         // only where needed: curl would keep this method when it follows a redirect
@@ -254,7 +256,7 @@ final class Shop
             curl_setopt($this->curl, CURLOPT_CUSTOMREQUEST, $method);
         }
 
-        curl_setopt($this->curl, CURLOPT_HEADERFUNCTION, static function (CurlHandle $curl, string $line) use (&$responseHeaders): int {
+        curl_setopt($this->curl, CURLOPT_HEADERFUNCTION, static function (CurlHandle $curl, string $line) use ($responseHeaders): int {
             $parts = explode(':', $line, 2);
 
             if (isset($parts[1])) {
@@ -270,6 +272,6 @@ final class Shop
             throw new RuntimeException($method . ' ' . $url . ': ' . curl_error($this->curl));
         }
 
-        return new Response(curl_getinfo($this->curl, CURLINFO_RESPONSE_CODE), $responseHeaders, $content);
+        return new Response(curl_getinfo($this->curl, CURLINFO_RESPONSE_CODE), $responseHeaders->getArrayCopy(), $content);
     }
 }

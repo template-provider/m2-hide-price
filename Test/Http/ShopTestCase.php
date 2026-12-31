@@ -20,12 +20,12 @@ abstract class ShopTestCase extends TestCase
     /** @var array<string, Shop> */
     private static array $customers = [];
 
-    protected static function browserCustomer(string $email, string $storeCode = 'default'): Shop
+    final protected static function browserCustomer(string $email, string $storeCode = 'default'): Shop
     {
         return self::$customers['browser' . $email . $storeCode] ??= Shop::browserCustomer($email, $storeCode);
     }
 
-    protected static function apiCustomer(string $email, string $storeCode = 'default'): Shop
+    final protected static function apiCustomer(string $email, string $storeCode = 'default'): Shop
     {
         return self::$customers['api' . $email . $storeCode] ??= Shop::apiCustomer($email, $storeCode);
     }
@@ -33,7 +33,7 @@ abstract class ShopTestCase extends TestCase
     /**
      * @return list<string>
      */
-    protected static function pricesIn(Response $response): array
+    final protected static function pricesIn(Response $response): array
     {
         $text = str_replace(',', '', $response->body);
 
@@ -43,12 +43,12 @@ abstract class ShopTestCase extends TestCase
         ));
     }
 
-    protected static function assertNoPrices(Response $response): void
+    final protected static function assertNoPrices(Response $response): void
     {
         self::assertSame([], self::pricesIn($response), 'The response contains prices.');
     }
 
-    protected static function assertPrice(string $price, Response $response): void
+    final protected static function assertPrice(string $price, Response $response): void
     {
         self::assertContains($price, self::pricesIn($response), 'Prices found: ' . implode(' ', self::pricesIn($response)));
     }
@@ -57,7 +57,7 @@ abstract class ShopTestCase extends TestCase
      * The title tells it from the button in the template of the recently viewed products, which every page contains. The
      * box for ordering again is a template as well, for customers with orders.
      */
-    protected static function hasCartButton(Response $response): bool
+    final protected static function hasCartButton(Response $response): bool
     {
         $html = preg_replace('/<form[^>]*class="form reorder".*?<\/form>/s', '', $response->body) ?? '';
 
@@ -67,12 +67,12 @@ abstract class ShopTestCase extends TestCase
     /**
      * Unlike assertStringContainsString() this does not print the whole page when it fails.
      */
-    protected static function assertContainsText(string $text, string $body): void
+    final protected static function assertContainsText(string $text, string $body): void
     {
         self::assertTrue(str_contains($body, $text), 'Not found: ' . $text);
     }
 
-    protected static function assertContainsNoText(string $text, string $body, string $reason = ''): void
+    final protected static function assertContainsNoText(string $text, string $body, string $reason = ''): void
     {
         self::assertFalse(str_contains($body, $text), 'Found: ' . $text . ' ' . $reason);
     }
