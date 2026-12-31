@@ -6,12 +6,11 @@
         "directories": ["Model", "Plugin/Pricing", "Plugin/Search", "Plugin/Webapi"],
         "excludes": ["Config", "HideAmount.php", "HidePriceField.php"]
     },
-    // All but five of about 180 mutants are found in 3.0.0. These five change nothing that can be observed, such as the maximum
-    // depth of JSON or a return before code that would do nothing. The threshold leaves room for them and one more.
-    "minMsi": 95,
-    "minCoveredMsi": 95,
+    // The score that is required stands in dev/thresholds.json. The mutants that no test finds change nothing that can be
+    // observed, such as the maximum depth of JSON or a return before code that would do nothing.
     "tmpDir": "build/infection",
-    "logs": { "text": "build/infection.log" },
-    "timeout": 10,
+    "logs": { "text": "build/infection.log", "summaryJson": "build/infection.json" },
+    // a timeout is no proof that a test noticed the change, so a busy machine gets time
+    "timeout": 120,
     "mutators": { "@default": true }
 }

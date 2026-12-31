@@ -81,17 +81,27 @@
             "phpstan analyse --memory-limit=2G",
             "rector process --dry-run",
             "composer-dependency-analyser",
-            "phpunit"
+            "@coverage"
+        ],
+        "coverage": [
+            "@putenv XDEBUG_MODE=coverage",
+            "phpunit --coverage-clover=build/clover.xml",
+            "@php dev/coverage-check.php build/clover.xml"
         ],
         "fix": [
             "@composer normalize",
             "rector process",
             "php-cs-fixer fix"
         ],
-        "mutation": "infection --threads=4 --show-mutations",
+        "mutation": [
+            "Composer\\Config::disableProcessTimeout",
+            "infection --threads=4 --show-mutations",
+            "@php dev/mutation-check.php build/infection.json"
+        ],
         "qa": [
             "Composer\\Config::disableProcessTimeout",
             "@check",
+            "dev/ratchet.sh",
             "@mutation",
             "@composer audit --locked --abandoned=report",
             "dev/magento all"
@@ -99,6 +109,7 @@
     },
     "scripts-descriptions": {
         "check": "Static checks and unit tests, before every commit",
+        "coverage": "Unit tests; fails when too little of the logic is covered",
         "fix": "Repairs what the tools can repair on their own",
         "mutation": "Mutation tests: does a unit test fail when the logic changes?",
         "qa": "Everything: check, mutation tests, audit and all tests against every supported Magento"

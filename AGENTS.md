@@ -24,6 +24,9 @@ dev/magento stop        # stop the shop, keep its data
 
 `dev/magento <command> 2.4.7` uses another version; without arguments it lists all. At most 4 threads.
 
+[dev/thresholds.json](dev/thresholds.json) holds the line coverage and the mutation score that the classes with logic have
+reached. When a test improves them, raise the numbers; `dev/ratchet.sh` keeps them from going down.
+
 ## Structure
 
 | Path | Content |

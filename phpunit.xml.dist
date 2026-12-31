@@ -14,13 +14,19 @@
         </testsuite>
     </testsuites>
     <source ignoreIndirectDeprecations="true">
+        <!-- the classes with logic; the others just connect Magento with them, the tests in Test/Http cover those -->
         <include>
             <directory>Model</directory>
-            <directory>Observer</directory>
-            <directory>Plugin</directory>
+            <directory>Plugin/Pricing</directory>
+            <directory>Plugin/Search</directory>
+            <directory>Plugin/Webapi</directory>
+            <file>Plugin/Catalog/HideAddToCart.php</file>
+            <file>Plugin/Catalog/HideSelectionPrices.php</file>
         </include>
         <exclude>
             <directory>Model/Config</directory>
+            <file>Plugin/Pricing/HideAmount.php</file>
+            <file>Plugin/Search/HidePriceField.php</file>
         </exclude>
     </source>
 </phpunit>

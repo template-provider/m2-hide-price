@@ -11,6 +11,8 @@ parameters:
         - Observer
         - Plugin
         - Test
+        - dev/coverage-check.php
+        - dev/mutation-check.php
         - registration.php
     type_coverage:
         return: 100
