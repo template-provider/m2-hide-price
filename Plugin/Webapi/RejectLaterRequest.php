@@ -13,7 +13,11 @@ use TemplateProvider\Hideprice\Model\Access;
  */
 class RejectLaterRequest
 {
-    private const string CART_OR_ORDER = '/cart|checkout|order|quote/i';
+    /**
+     * Matches the service class in every topic of Magento that fills or orders a cart. "One click" is PayPal's name for
+     * a cart that is made on the product page.
+     */
+    private const string CART_OR_ORDER = '/cart|checkout|oneclick|order|quote/i';
 
     public function __construct(private readonly Access $access)
     {

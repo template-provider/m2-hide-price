@@ -60,6 +60,11 @@ Where buying is blocked, the order is refused as well, even if somebody else has
 checkout for several addresses. The customer group and the store view of the cart decide. Integrations, administrators
 and the backend can still order for these customers.
 
+When a payment provider calls the shop to complete a cart, the group of its customer counts, not that of a guest. A
+refused order throws an error before Magento hands over the payment, and the cart stays as it is. With a provider that
+has taken the money before it calls the shop, the payment is then left without an order. This can only happen when
+somebody else has filled the cart, or when the customer group or the settings changed during the payment.
+
 Magento's GraphQL schema does not allow `null` for the prices of options that were chosen for a wish list
 (`customizable_options.values.price.value` and `bundle_options.values.price`). For those who may not see prices they are
 `0`, which does not mean that the option is free.
