@@ -123,13 +123,13 @@ final class SettingsTest extends TestCase
 
         $store = static function (int $id): StoreInterface {
             $store = self::createStub(StoreInterface::class);
-            $store->method('getId')->willReturn($id);
+            $store->method('getId')->willReturn((string) $id);
 
             return $store;
         };
         $storeManager = self::createStub(StoreManagerInterface::class);
         $storeManager->method('getStore')->willReturn($store($currentStoreId));
-        $storeManager->method('getStores')->willReturn([1 => $store(1), 2 => $store(2), 3 => $store(3)]);
+        $storeManager->method('getStores')->willReturn(['default' => $store(1), 'second' => $store(2), 'third' => $store(3)]);
 
         return new Settings($scopeConfig, $storeManager);
     }

@@ -30,7 +30,7 @@ final class CartStoreTest extends TestCase
             ['cartItem' => $item],
             [$itemOfCustomer],
             [$cart],
-            [11, 99],
+            ['cartId' => 11, 'itemId' => 99],
             ['method', 'masked-two', null],
         ]);
 
@@ -54,10 +54,10 @@ final class CartStoreTest extends TestCase
      */
     private function cartStore(array &$conditions): CartStore
     {
-        $select = self::createStub(Select::class);
+        $select = $this->createMock(Select::class);
         $select->method('distinct')->willReturnSelf();
-        $select->method('from')->willReturnSelf();
-        $select->method('joinLeft')->willReturnSelf();
+        $select->method('from')->with(['cart' => 'prefix_quote'], ['store_id'])->willReturnSelf();
+        $select->method('joinLeft')->with(['mask' => 'prefix_quote_id_mask'], 'mask.quote_id = cart.entity_id', [])->willReturnSelf();
         $select->method('where')->willReturnCallback(static function (string $condition, mixed $value) use (&$conditions, $select): Select {
             $conditions[] = [$condition, $value];
 
@@ -68,6 +68,8 @@ final class CartStoreTest extends TestCase
         $connection->method('fetchCol')->willReturn(['1', '2']);
         $resource = self::createStub(Quote::class);
         $resource->method('getConnection')->willReturn($connection);
+
+        $resource->method('getTable')->willReturnCallback(static fn (string $table): string => 'prefix_' . $table);
 
         return new CartStore($resource);
     }

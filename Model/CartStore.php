@@ -72,12 +72,10 @@ class CartStore
             ->from(['cart' => $this->quoteResource->getTable('quote')], ['store_id'])
             ->joinLeft(['mask' => $masks], 'mask.quote_id = cart.entity_id', [])
             ->where($condition, $ids);
-        $storeIds = [];
 
-        foreach ($connection->fetchCol($select) as $storeId) {
-            $storeIds[] = is_numeric($storeId) ? (int) $storeId : 0;
-        }
-
-        return $storeIds;
+        return array_map(
+            static fn (mixed $storeId): int => (int) $storeId,
+            array_values(array_filter($connection->fetchCol($select), is_numeric(...))),
+        );
     }
 }

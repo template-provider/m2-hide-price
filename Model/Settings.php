@@ -61,14 +61,9 @@ class Settings
     private function getHiddenGroupIds(string $setting, int $storeId): array
     {
         if (Store::DEFAULT_STORE_ID === $storeId) {
-            $storeIds = array_map(
-                static fn (StoreInterface $store): int => (int) $store->getId(),
-                $this->storeManager->getStores(),
-            );
-
             return array_merge(...array_map(
-                fn (int $id): array => $this->getHiddenGroupIds($setting, $id),
-                array_values(array_diff($storeIds, [Store::DEFAULT_STORE_ID])),
+                fn (StoreInterface $store): array => $this->getHiddenGroupIds($setting, (int) $store->getId()),
+                array_values($this->storeManager->getStores()),
             ));
         }
 
