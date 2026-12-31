@@ -23,5 +23,4 @@ ENV COMPOSER_CACHE_DIR=/composer-cache \
     PHP_CLI_SERVER_WORKERS=4
 USER magento
 WORKDIR /magento
-HEALTHCHECK NONE
 CMD ["sleep", "infinity"]
