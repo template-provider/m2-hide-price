@@ -113,6 +113,7 @@ $config->saveConfig('rss/catalog/category', '1');
 $config->saveConfig('rss/catalog/new', '1');
 $config->saveConfig('rss/wishlist/active', '1');
 $config->saveConfig('oauth/consumer/enable_integration_as_bearer', '1');
+$config->saveConfig('admin/security/use_form_key', '0');
 $config->saveConfig('customer/captcha/enable', '0');
 $storeManager->reinitStores();
 $objectManager->get(ReinitableConfigInterface::class)->reinit();

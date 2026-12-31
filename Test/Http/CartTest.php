@@ -46,10 +46,11 @@ final class CartTest extends ShopTestCase
     {
         $customer = self::apiCustomer('hidden@example.com');
         $cartId = $customer->rest('POST', 'carts/mine')->integer();
+        $before = $customer->rest('GET', 'carts/mine/items')->json();
         $response = $customer->rest('POST', 'carts/mine/items', 'async/' === $kind ? self::item($cartId) : [self::item($cartId)], $kind);
         Shop::runConsumer();
 
-        self::assertSame([], $customer->rest('GET', 'carts/mine/items')->json());
+        self::assertSame($before, $customer->rest('GET', 'carts/mine/items')->json());
         self::assertSame(400, $response->status, $response->body);
     }
 
@@ -132,6 +133,91 @@ final class CartTest extends ShopTestCase
         self::assertSame(200, $response->status, $response->body);
     }
 
+    #[TestWith([''])]
+    #[TestWith(['async/'])]
+    public function test_integration_can_order_for_a_blocked_customer(string $kind): void
+    {
+        $cartId = self::customerCart('hidden@example.com');
+        $before = self::countOrders('hidden@example.com');
+        // Magento 2.4.8 loses the id in the path of an asynchronous request, with or without this module
+        $body = ['cartId' => $cartId, 'paymentMethod' => ['method' => 'checkmo']];
+        $response = Shop::integration()->rest('PUT', 'carts/' . $cartId . '/order', $body, $kind);
+        Shop::runConsumer();
+
+        self::assertSame('' === $kind ? 200 : 202, $response->status, $response->body);
+        self::assertSame(1, self::countOrders('hidden@example.com') - $before);
+        self::assertSame(4416.11, self::lastOrder('hidden@example.com'));
+    }
+
+    #[TestWith(['crontab'])]
+    #[TestWith(['global'])]
+    public function test_cron_and_command_line_can_order_for_a_blocked_customer(string $area): void
+    {
+        [$exitCode, $message] = Shop::placeOrder($area, self::customerCart('hidden@example.com'));
+
+        self::assertSame(0, $exitCode, $message);
+        self::assertSame(4416.11, self::lastOrder('hidden@example.com'));
+    }
+
+    /**
+     * Guests are blocked in this store view, but the customer of the cart counts.
+     */
+    public function test_payment_provider_can_complete_the_cart_of_an_allowed_customer(): void
+    {
+        [$exitCode, $message] = Shop::placeOrder('frontend', self::customerCart('trusted@example.com'));
+        self::assertSame(0, $exitCode, $message);
+
+        $cartId = self::customerCart('hidden@example.com');
+        [$exitCode, $message] = Shop::placeOrder('frontend', $cartId);
+        self::assertSame(1, $exitCode);
+        self::assertSame('You can not order these products.', $message);
+
+        // the cart is not lost, the shop can still make an order of it
+        [$exitCode, $message] = Shop::placeOrder('crontab', $cartId);
+        self::assertSame(0, $exitCode, $message);
+    }
+
+    public function test_customer_who_was_unblocked_can_order_the_cart_from_before(): void
+    {
+        $email = 'moving@example.com';
+        self::moveTo('Hidden');
+        self::customerCart($email);
+        self::moveTo('Trusted');
+        $order = self::apiCustomer($email)->rest('PUT', 'carts/mine/order', ['paymentMethod' => ['method' => 'checkmo']]);
+        self::assertSame(200, $order->status, $order->body);
+
+        self::moveTo('Hidden');
+        $cartId = self::customerCart($email);
+        self::moveTo('Trusted');
+        [$exitCode, $message] = Shop::placeOrder('frontend', $cartId);
+        self::assertSame(0, $exitCode, $message);
+    }
+
+    public function test_administrator_can_order_for_a_blocked_customer_in_the_backend(): void
+    {
+        $email = 'hidden@example.com';
+        $customerId = self::apiCustomer($email)->rest('GET', 'customers/me')->integer('id');
+        $productId = Shop::integration()->rest('GET', 'products/plain')->integer('id');
+        $before = self::countOrders($email);
+        $address = array_diff_key(self::ADDRESS, ['email' => null]);
+        $order = ['currency' => 'USD', 'account' => ['email' => $email, 'group_id' => Shop::fixtures()->integer('groupIds', 'Hidden')]];
+        $backend = Shop::backendUser();
+        $backend->backend('sales/order_create/index?customer_id=' . $customerId . '&store_id=1');
+        $common = ['customer_id' => $customerId, 'store_id' => 1, 'json' => 1];
+        $items = $backend->backend('sales/order_create/loadBlock/block/items', $common + ['item' => [$productId => ['qty' => 1]]]);
+        self::assertPrice('4411.11', $items);
+        $backend->backend('sales/order_create/loadBlock/block/shipping_method', $common + [
+            'order' => $order + ['billing_address' => $address, 'shipping_address' => $address],
+            'collect_shipping_rates' => 1,
+        ]);
+        $backend->backend('sales/order_create/loadBlock/block/totals', $common + ['order' => ['shipping_method' => 'flatrate_flatrate']]);
+        $saved = $backend->backend('sales/order_create/save', $common + ['order' => $order, 'payment' => ['method' => 'checkmo']]);
+
+        self::assertContainsText('You created the order.', $saved->body);
+        self::assertSame(1, self::countOrders($email) - $before);
+        self::assertSame(4416.11, self::lastOrder($email));
+    }
+
     /**
      * Orders for several addresses have a checkout of their own in Magento.
      */
@@ -162,6 +248,49 @@ final class CartTest extends ShopTestCase
         if (0 === $newOrders) {
             $customer->rest('DELETE', 'carts/mine/items/' . $itemId);
         }
+    }
+
+    private static function moveTo(string $group): void
+    {
+        $account = self::apiCustomer('moving@example.com')->rest('GET', 'customers/me');
+        $customerId = $account->integer('id');
+        $customer = $account->list();
+        $customer['group_id'] = Shop::fixtures()->integer('groupIds', $group);
+        $response = Shop::integration()->rest('PUT', 'customers/' . $customerId, ['customer' => $customer]);
+        self::assertSame(200, $response->status, $response->body);
+    }
+
+    /**
+     * An integration fills the cart of a customer until it needs only the order.
+     */
+    private static function customerCart(string $email): int
+    {
+        $integration = Shop::integration();
+        $customerId = self::apiCustomer($email)->rest('GET', 'customers/me')->integer('id');
+        $cartId = $integration->rest('POST', 'customers/' . $customerId . '/carts')->integer();
+
+        self::assertPrice('4411.11', $integration->rest('POST', 'carts/' . $cartId . '/items', self::item($cartId)));
+        $address = ['email' => $email] + self::ADDRESS;
+        $shipping = $integration->rest('POST', 'carts/' . $cartId . '/shipping-information', ['addressInformation' => [
+            'shipping_address' => $address,
+            'billing_address' => $address,
+            'shipping_method_code' => 'flatrate',
+            'shipping_carrier_code' => 'flatrate',
+        ]]);
+        self::assertSame(200, $shipping->status, $shipping->body);
+        $payment = $integration->rest('PUT', 'carts/' . $cartId . '/selected-payment-method', ['method' => ['method' => 'checkmo']]);
+        self::assertSame(200, $payment->status, $payment->body);
+
+        return $cartId;
+    }
+
+    private static function lastOrder(string $email): mixed
+    {
+        return Shop::integration()->rest('GET', 'orders?' . http_build_query(['searchCriteria' => [
+            'pageSize' => 1,
+            'filterGroups' => [['filters' => [['field' => 'customer_email', 'value' => $email]]]],
+            'sortOrders' => [['field' => 'entity_id', 'direction' => 'DESC']],
+        ]]))->json('items', 0, 'grand_total');
     }
 
     private static function saveAddress(Shop $customer): int

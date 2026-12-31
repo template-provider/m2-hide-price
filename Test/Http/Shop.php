@@ -18,6 +18,8 @@ final class Shop
 
     private ?string $token = null;
 
+    private string $backendFormKey = '';
+
     public function __construct(private readonly string $storeCode = 'default')
     {
         $this->curl = curl_init();
@@ -58,6 +60,20 @@ final class Shop
         return (new self($storeCode))->withToken('admin', 'admin');
     }
 
+    public static function backendUser(): self
+    {
+        $shop = new self();
+        $shop->readFormKey($shop->backend('admin'));
+        $page = $shop->backend('admin', ['login' => ['username' => 'admin', 'password' => 'Password-123']]);
+        $shop->readFormKey($page);
+
+        if (!str_contains($page->body, 'Sign Out')) {
+            throw new RuntimeException('The login to the backend failed.');
+        }
+
+        return $shop;
+    }
+
     public static function apiCustomer(string $email, string $storeCode = 'default'): self
     {
         return (new self($storeCode))->withToken('customer', $email);
@@ -80,6 +96,20 @@ final class Shop
     public function get(string $path): Response
     {
         return $this->send('GET', $this->url($this->storeCode . '/' . $path));
+    }
+
+    /**
+     * A page of the backend, after the login of the administrator.
+     *
+     * @param null|array<string, mixed> $fields
+     */
+    public function backend(string $path, ?array $fields = null): Response
+    {
+        $url = $this->url('backend/' . $path);
+
+        return null === $fields
+            ? $this->send('GET', $url)
+            : $this->send('POST', $url, http_build_query($fields + ['form_key' => $this->backendFormKey]));
     }
 
     /**
@@ -110,6 +140,18 @@ final class Shop
     }
 
     /**
+     * Without a request, see dev/place-order.php.
+     *
+     * @return array{int, string} exit code and the id of the order or the message
+     */
+    public static function placeOrder(string $area, int $cartId): array
+    {
+        exec('php ' . escapeshellarg(\dirname(__DIR__, 2) . '/dev/place-order.php') . ' ' . escapeshellarg($area) . ' ' . $cartId . ' 2>&1', $output, $exitCode);
+
+        return [$exitCode, implode("\n", $output)];
+    }
+
+    /**
      * @param non-empty-string $method
      * @param null|array<mixed> $body
      * @param string $kind empty, "async/" or "async/bulk/"
@@ -132,6 +174,12 @@ final class Shop
             json_encode(['query' => $query], JSON_THROW_ON_ERROR),
             ['Content-Type: application/json', 'Store: ' . $this->storeCode],
         );
+    }
+
+    private function readFormKey(Response $page): void
+    {
+        preg_match('/FORM_KEY = \'(\w+)\'|name="form_key"[^>]* value="(\w+)"/', $page->body, $match);
+        $this->backendFormKey = [] === $match ? throw new RuntimeException('The backend has sent no form key.') : end($match);
     }
 
     private function withToken(string $type, string $username): self
