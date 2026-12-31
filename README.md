@@ -78,7 +78,7 @@ Usually the one in the address. It gets difficult where a request names another 
 | Adds to a cart or orders | the store view of the cart. In the shop, in GraphQL and at `rest/<code>/V1` Magento first moves the cart to the store view of the request |
 | The same, asynchronous or bulk | the store view that the cart has in the database; a new cart gets the one of the request |
 | `products-render-info?storeId=` | the store view of the request and the one in `storeId`: if either hides prices, there are none |
-| `rest/all/...` without a cart, such as `search` or a new cart | all store views: what any of them hides from the group is hidden |
+| `rest/all/...` without a cart, such as a new cart | all store views: what any of them hides from the group is hidden |
 
 **Apps and separate frontends that act for guests or customers** should therefore use the code of the store view in the
 address, such as `rest/en/V1/...`. At `rest/all` a guest's cart that was created in an open store view keeps working. A

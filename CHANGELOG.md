@@ -2,7 +2,7 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased (3.0.0)
+## 3.0.0 - 2026-12-31
 
 Read the [notes on the upgrade](README.md#upgrade). Settings of earlier versions keep working.
 
