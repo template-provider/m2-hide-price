@@ -28,6 +28,7 @@ Read the [notes on the upgrade](README.md#upgrade). Settings of earlier versions
 
 - Scripts in the text for hidden prices were executed. Only links and simple formatting are allowed now.
 - The page of a configurable product did not contain the old price when only a more expensive variant had a special price.
+- The tier prices of a configurable product disappeared when only the cart was hidden.
 - An empty selection of groups caused a deprecation warning.
 
 ### Removed

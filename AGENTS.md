@@ -45,6 +45,7 @@ dev/magento stop        # stop the shop, keep its data
 - Strict types, constructor injection, plugins instead of preferences, no ObjectManager.
 - A new place that shows prices asks `Access` and gets a line in the README table and an HTTP test.
 - A decision about a customer must be made while the request runs. Cron, consumers and the backend are never restricted.
+- A hidden button must not change prices. Magento asks for both with `isSalable()`, see `Model/PriceCalculation`.
 - On the storefront the customer group comes from the HTTP context, because the page cache varies by it.
 - Classes of optional modules (GraphQL, Bundle, ConfigurableProduct, Downloadable) appear only in XML, never as a type in PHP.
 - The module must run on PHP 8.3: no newer syntax.

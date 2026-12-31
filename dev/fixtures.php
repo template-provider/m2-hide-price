@@ -189,38 +189,52 @@ $setup->addAttributeToGroup('catalog_product', 'Default', 'General', $attribute-
 $objectManager->get(EavConfig::class)->clear();
 
 $attribute = $objectManager->get(EavConfig::class)->getAttribute('catalog_product', 'machine_size');
-$variantIds = [];
-$optionValues = [];
-
-// Only the more expensive variant has a special price
-foreach (['small' => [5811.11, null], 'large' => [5922.22, 5888.88]] as $size => [$price, $specialPrice]) {
-    $valueId = $attribute->getSource()->getOptionId(ucfirst($size));
-    $variant = $newProduct('variant-' . $size, 'simple', $price)
-        ->setVisibility(Visibility::VISIBILITY_NOT_VISIBLE)
-        ->setData('machine_size', $valueId)
-        ->setSpecialPrice($specialPrice);
-    $variantIds[] = (int) $products->save($variant)->getId();
-    $optionValues[] = ['label' => ucfirst($size), 'attribute_id' => $attribute->getId(), 'value_index' => $valueId];
-}
-
-$configurable = $newProduct('configurable', 'configurable', null);
-$configurable->getExtensionAttributes()
-    ->setConfigurableProductOptions($objectManager->get(ConfigurableOptionsFactory::class)->create([[
-        'attribute_id' => $attribute->getId(),
-        'code' => 'machine_size',
-        'label' => 'Size',
-        'position' => 0,
-        'values' => $optionValues,
-    ]]))
-    ->setConfigurableProductLinks($variantIds);
-$products->save($configurable);
-
-// Magento marks a configurable product without variants as sold out, and that is what it was a moment ago
 $stockRegistry = $objectManager->get(StockRegistryInterface::class);
-$stockRegistry->updateStockItemBySku(
-    'configurable',
-    $stockRegistry->getStockItemBySku('configurable')->setIsInStock(true),
-);
+
+// The special price belongs to the more expensive variant in the first product and to the cheapest in the second
+$configurables = [
+    'configurable' => ['variant-small' => [5811.11, null], 'variant-large' => [5922.22, 5888.88]],
+    'reduced' => ['reduced-small' => [5533.33, 5511.11], 'reduced-large' => [5544.44, null]],
+];
+
+foreach ($configurables as $sku => $variants) {
+    $variantIds = [];
+    $optionValues = [];
+
+    foreach ($variants as $variantSku => [$price, $specialPrice]) {
+        $size = ucfirst(explode('-', $variantSku)[1]);
+        $valueId = $attribute->getSource()->getOptionId($size);
+        $variant = $newProduct($variantSku, 'simple', $price)
+            ->setVisibility(Visibility::VISIBILITY_NOT_VISIBLE)
+            ->setData('machine_size', $valueId)
+            ->setSpecialPrice($specialPrice);
+
+        if ('reduced-large' === $variantSku) {
+            $variant->setTierPrice([['website_id' => 0, 'cust_group' => 32000, 'price_qty' => 10, 'price' => 5522.22]]);
+        }
+
+        $variantIds[] = (int) $products->save($variant)->getId();
+        $optionValues[] = ['label' => $size, 'attribute_id' => $attribute->getId(), 'value_index' => $valueId];
+    }
+
+    $configurable = $newProduct($sku, 'configurable', null);
+    $configurable->getExtensionAttributes()
+        ->setConfigurableProductOptions($objectManager->create(ConfigurableOptionsFactory::class)->create([[
+            'attribute_id' => $attribute->getId(),
+            'code' => 'machine_size',
+            'label' => 'Size',
+            'position' => 0,
+            'values' => $optionValues,
+        ]]))
+        ->setConfigurableProductLinks($variantIds);
+    $products->save($configurable);
+
+    // Magento marks a configurable product without variants as sold out, and that is what it was a moment ago
+    $stockRegistry->updateStockItemBySku(
+        $sku,
+        $stockRegistry->getStockItemBySku($sku)->setIsInStock(true),
+    );
+}
 
 $bundle = $newProduct('bundle', 'bundle', 6711.11)
     ->setPriceType(1)->setPriceView(0)->setSkuType(1)->setWeightType(1)->setShipmentType(0);
@@ -231,6 +245,23 @@ $bundleOption = $objectManager->get(OptionInterfaceFactory::class)->create()
     ->setProductLinks([$link]);
 $bundle->getExtensionAttributes()->setBundleProductOptions([$bundleOption]);
 $products->save($bundle);
+
+// Its price is the range of its parts, one of which has a special price
+$set = $newProduct('set', 'bundle', null)
+    ->setPriceType(0)->setPriceView(0)->setSkuType(1)->setWeightType(1)->setShipmentType(0);
+$parts = [];
+
+foreach (['plain', 'variant-large'] as $sku) {
+    $parts[] = $objectManager->get(LinkInterfaceFactory::class)->create()
+        ->setSku($sku)->setQty(1)->setPrice(0)->setPriceType(0)->setCanChangeQuantity(1);
+}
+
+$set->getExtensionAttributes()->setBundleProductOptions([
+    $objectManager->get(OptionInterfaceFactory::class)->create()
+        ->setTitle('Part')->setType('select')->setRequired(true)->setPosition(1)->setSku('set')
+        ->setProductLinks($parts),
+]);
+$products->save($set);
 
 $grouped = $newProduct('grouped', 'grouped', null);
 $links = [];

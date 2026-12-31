@@ -3,6 +3,19 @@
     <preference for="TemplateProvider\Hideprice\Model\Viewer\ViewerInterface"
                 type="TemplateProvider\Hideprice\Model\Viewer\StorefrontViewer"/>
 
+    <type name="Magento\Catalog\Model\Product">
+        <plugin name="template_provider_hide_price_add_to_cart"
+                type="TemplateProvider\Hideprice\Plugin\Catalog\HideAddToCart"/>
+    </type>
+    <type name="Magento\ConfigurableProduct\Pricing\Price\ConfigurableOptionsFilterInterface">
+        <plugin name="template_provider_hide_price_variants"
+                type="TemplateProvider\Hideprice\Plugin\Pricing\KeepVariantPrices"/>
+    </type>
+    <type name="Magento\ConfigurableProduct\Pricing\Render\TierPriceBox">
+        <plugin name="template_provider_hide_price_variants"
+                type="TemplateProvider\Hideprice\Plugin\Pricing\KeepVariantPrices"/>
+    </type>
+
     <type name="Magento\Catalog\Model\Layer\FilterList">
         <plugin name="template_provider_hide_price_filter"
                 type="TemplateProvider\Hideprice\Plugin\Catalog\HidePriceFilter"/>

@@ -62,7 +62,7 @@ and the backend can still order for these customers.
 
 When a payment provider calls the shop to complete a cart, the group of its customer counts, not that of a guest. A
 refused order throws an error before Magento hands over the payment, and the cart stays as it is. With a provider that
-has taken the money before it calls the shop, the payment is then left without an order. This can only happen when
+has authorised or taken the money before it calls the shop, the payment is then left without an order. This can only happen when
 somebody else has filled the cart, or when the customer group or the settings changed during the payment.
 
 Magento's GraphQL schema does not allow `null` for the prices of options that were chosen for a wish list
@@ -82,7 +82,7 @@ returns prices to everybody.
   when it arrives, not when it is worked off.
 - **Magento treats a product that cannot be bought like a sold out one.** So where buying is blocked, the product cannot
   be put on the wish list or into the comparison either, unless Magento is set to show products that are out of stock, and
-  the product page shows no options to choose from.
+  the product page shows no options to choose from. The prices in the price boxes do not change.
 - **Magento 2.4.8 with the built-in page cache** shows customers the pages of guests, with or without this module
   ([issue 40474](https://github.com/magento/magento2/issues/40474)): a customer who may see prices does not get them, but
   nobody sees a hidden one. Use Varnish, the fix from the issue, or Magento 2.4.9.
@@ -95,7 +95,8 @@ returns prices to everybody.
 - **Other attributes with a price**, such as your own attribute of the type "Price" or the manufacturer's price, are shown
   if you show them on the product page.
 - **Other extensions** are covered as far as they use Magento's price boxes, search and cart. Extensions with their own
-  search, feeds or structured data have to be checked.
+  search, feeds, structured data (JSON-LD) or ways to sort have to be checked: they can still print prices or sort by
+  them.
 
 ## Upgrade
 
