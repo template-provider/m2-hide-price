@@ -22,7 +22,7 @@ class RejectProduct
      */
     public function beforeAddProduct(Quote $subject): void
     {
-        if (!$this->access->canAddToCart()) {
+        if (!$this->access->canAddToCart((int) $subject->getStoreId())) {
             throw new LocalizedException(__('You can not add products to cart.'));
         }
     }

@@ -37,6 +37,7 @@ dev/magento stop        # stop the shop, keep its data
 | `Test/Unit` | logic, without Magento running |
 | `Test/Http` | requests to a real shop; every price of the catalog is unique, so a test finds it anywhere in the answer |
 | `Test/Http/CartTest.php` | asynchronous requests, for which it also runs the consumer, and orders |
+| `Test/Http/StoreScopeTest.php` | which store view decides, above all at `rest/all`, which has none |
 | `Test/Browser` | what only the scripts of the shop show |
 | `dev/` | the test shop; `dev/fixtures.php` creates its catalog, customers and store views |
 

@@ -12,7 +12,11 @@ Read the [notes on the upgrade](README.md#upgrade). Settings of earlier versions
 - GraphQL and REST, also asynchronous and bulk requests, hide prices from guests and customers of hidden groups and refuse
   their carts and orders. Integrations and administrators are not restricted.
 - Prices are hidden in tier prices, custom options, bundles, downloads, the JSON and meta tags of the page, the wish list
-  and the comparison. RSS feeds contain no prices while they are hidden from any group, because everybody gets the same feed.
+  and the comparison. RSS feeds contain no prices while any store view hides them from any group, because everybody gets
+  the same feed.
+- `rest/all` belongs to no store view. Guests and customers get no prices there and cannot fill a cart created there if
+  any store view hides it from their group. Carts of an open store view keep working. Apps should use the code of the
+  store view in the address, see [which store view counts](README.md#which-store-view-counts).
 - The price filter, sorting by price and the price field of the advanced search are gone for those who may not see prices.
 - The text in place of the price can be translated.
 

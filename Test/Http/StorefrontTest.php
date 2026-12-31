@@ -135,29 +135,42 @@ final class StorefrontTest extends ShopTestCase
     }
 
     #[DataProvider('feeds')]
-    public function test_rss_feed_contains_no_price_while_it_is_hidden_from_anybody(string $path, string $price): void
+    public function test_rss_feed_contains_no_price_while_it_is_hidden_from_anybody(string $path): void
     {
-        // Magento puts feeds into a cache for everybody, or lets the address choose the customer group
+        // Magento puts feeds into a cache for everybody, and the address chooses the customer group and the store view
         foreach (['', '?cid=' . Shop::fixtures()->integer('groupIds', 'Trusted')] as $query) {
-            foreach ([self::browserCustomer('trusted@example.com'), new Shop()] as $shop) {
-                $response = $shop->get($path . 'store_id/1/' . $query);
+            foreach (['1', '2'] as $storeId) {
+                foreach ([new Shop('open'), self::browserCustomer('trusted@example.com'), new Shop()] as $shop) {
+                    $response = $shop->get($path . 'store_id/' . $storeId . '/' . $query);
 
-                self::assertContainsText('Machine simple', $response->body);
-                self::assertNoPrices($response);
+                    self::assertContainsText('Machine simple', $response->body);
+                    self::assertNoPrices($response);
+                }
             }
         }
-
-        self::assertPrice($price, (new Shop('open'))->get($path . 'store_id/2/'));
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string}>
      */
     public static function feeds(): iterable
     {
-        yield 'special products' => ['rss/feed/index/type/special_products/', '4622.22'];
+        yield 'special products' => ['rss/feed/index/type/special_products/'];
 
-        yield 'new products' => ['rss/feed/index/type/new_products/', '4622.22'];
+        yield 'new products' => ['rss/feed/index/type/new_products/'];
+    }
+
+    public function test_rss_feed_contains_prices_when_they_are_hidden_nowhere(): void
+    {
+        try {
+            Shop::hidePrices(false);
+
+            foreach (self::feeds() as [$path]) {
+                self::assertPrice('4622.22', (new Shop())->get($path . 'store_id/1/'));
+            }
+        } finally {
+            Shop::hidePrices(true);
+        }
     }
 
     public function test_price_is_no_filter_and_no_sort_order(): void

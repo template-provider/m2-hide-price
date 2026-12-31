@@ -138,16 +138,23 @@ final class Shop
     }
 
     /**
+     * Changes the setting in the store views where dev/fixtures.php has switched it on.
+     */
+    public static function hidePrices(bool $isHidden): void
+    {
+        foreach (['default', 'no_price'] as $storeCode) {
+            self::magento('config:set --scope=stores --scope-code=' . $storeCode . ' catalog/available/hide_price ' . (int) $isHidden);
+        }
+
+        self::magento('cache:flush');
+    }
+
+    /**
      * What a worker of the shop does with asynchronous requests; it ends when nothing is left.
      */
     public static function runConsumer(): void
     {
-        $shopDirectory = \dirname((string) getenv('SHOP_FIXTURES'), 2);
-        exec('cd ' . escapeshellarg($shopDirectory) . ' && bin/magento queue:consumers:start async.operations.all --max-messages=100 2>&1', $output, $exitCode);
-
-        if (0 !== $exitCode) {
-            throw new RuntimeException('The consumer failed: ' . implode("\n", $output));
-        }
+        self::magento('queue:consumers:start async.operations.all --max-messages=100');
     }
 
     /**
@@ -185,6 +192,16 @@ final class Shop
             json_encode(['query' => $query], JSON_THROW_ON_ERROR),
             ['Content-Type: application/json', 'Store: ' . $this->storeCode],
         );
+    }
+
+    private static function magento(string $command): void
+    {
+        $shopDirectory = \dirname((string) getenv('SHOP_FIXTURES'), 2);
+        exec('cd ' . escapeshellarg($shopDirectory) . ' && bin/magento ' . $command . ' 2>&1', $output, $exitCode);
+
+        if (0 !== $exitCode) {
+            throw new RuntimeException($command . ' failed: ' . implode("\n", $output));
+        }
     }
 
     private function readFormKey(Response $page): void

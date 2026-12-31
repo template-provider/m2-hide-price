@@ -54,6 +54,28 @@ final class AccessTest extends TestCase
         self::assertTrue((new Access($integration, $settings))->canOrder(4, 2));
     }
 
+    public function test_asked_store_view_counts_beside_the_current_one(): void
+    {
+        $settings = self::createStub(Settings::class);
+        $settings->method('isPriceHiddenFrom')->willReturnMap([[0, null, false], [0, 1, true], [0, 2, false], [5, null, true], [5, 2, false]]);
+        $settings->method('isCartHiddenFrom')->willReturnMap([[0, null, true], [0, 1, true], [0, 2, false]]);
+        $guest = self::createStub(ViewerInterface::class);
+        $guest->method('getCustomerGroupId')->willReturn(0);
+        $customer = self::createStub(ViewerInterface::class);
+        $customer->method('getCustomerGroupId')->willReturn(5);
+        $access = new Access($guest, $settings);
+
+        self::assertTrue($access->canSeePrices());
+        self::assertFalse($access->canSeePrices(1));
+        self::assertTrue($access->canSeePrices(2));
+        self::assertFalse((new Access($customer, $settings))->canSeePrices(2));
+
+        // for a cart its own store view is the only one
+        self::assertFalse($access->canAddToCart());
+        self::assertFalse($access->canAddToCart(1));
+        self::assertTrue($access->canAddToCart(2));
+    }
+
     public function test_feeds_follow_the_settings_and_not_the_viewer(): void
     {
         foreach ([true, false] as $isHidden) {

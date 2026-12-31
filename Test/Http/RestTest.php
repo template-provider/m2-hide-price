@@ -12,7 +12,7 @@ final class RestTest extends ShopTestCase
     public const string RENDER_INFO = 'products-render-info?storeId=1&currencyCode=USD&searchCriteria[pageSize]=50';
 
     /** With this algorithm the answer also counts the products in every range of prices. */
-    private const string SEARCH = 'search?searchCriteria[requestName]=quick_search_container'
+    public const string SEARCH = 'search?searchCriteria[requestName]=quick_search_container'
         . '&searchCriteria[filterGroups][0][filters][0][field]=search_term'
         . '&searchCriteria[filterGroups][0][filters][0][value]=machine'
         . '&searchCriteria[filterGroups][2][filters][0][field]=price_dynamic_algorithm'

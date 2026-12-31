@@ -13,6 +13,10 @@
         <plugin name="template_provider_hide_price_information"
                 type="TemplateProvider\Hideprice\Plugin\Catalog\ErasePriceInformation"/>
     </type>
+    <type name="Magento\Catalog\Api\ProductRenderListInterface">
+        <plugin name="template_provider_hide_listed_prices"
+                type="TemplateProvider\Hideprice\Plugin\Catalog\EraseListedPrices"/>
+    </type>
     <type name="Magento\Search\Api\SearchInterface">
         <plugin name="template_provider_hide_price_ignore" type="TemplateProvider\Hideprice\Plugin\Search\IgnorePrice"/>
     </type>

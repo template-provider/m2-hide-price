@@ -50,7 +50,7 @@ In production mode, `bin/magento setup:di:compile` and `bin/magento setup:static
 | Data in the page source: JSON for the scripts, structured data, meta tags | yes | |
 | Wish list, comparison | yes | yes |
 | Price filter, sorting by price, price in the advanced search | removed; ignored in the address | |
-| RSS feeds | for everybody, as soon as prices are hidden from any group | |
+| RSS feeds | for everybody, as soon as any store view hides prices from any group | |
 | GraphQL as guest or customer | prices are `null`, options on the wish list have the price `0`; filter, sorting and aggregation too | yes |
 | REST as guest or customer, also asynchronous and bulk | yes, in `products-render-info` and `search` | yes |
 | REST, SOAP and GraphQL as integration or administrator | no | no |
@@ -62,14 +62,30 @@ and the backend can still order for these customers.
 
 When a payment provider calls the shop to complete a cart, the group of its customer counts, not that of a guest. A
 refused order throws an error before Magento hands over the payment, and the cart stays as it is. With a provider that
-has authorised or taken the money before it calls the shop, the payment is then left without an order. This can only happen when
-somebody else has filled the cart, or when the customer group or the settings changed during the payment.
+has authorised or taken the money before it calls the shop, the payment is then left without an order. This can only
+happen when somebody else has filled the cart, or when the customer group or the settings changed during the payment.
 
 Magento's GraphQL schema does not allow `null` for the prices of options that were chosen for a wish list
 (`customizable_options.values.price.value` and `bundle_options.values.price`). For those who may not see prices they are
 `0`, which does not mean that the option is free.
 
-An ERP system or a feed that uses an integration token therefore keeps getting prices.
+### Which store view counts
+
+Usually the one in the address. It gets difficult where a request names another one or none:
+
+| Request of a guest or customer | What decides |
+|---|---|
+| Adds to a cart or orders | the store view of the cart. In the shop, in GraphQL and at `rest/<code>/V1` Magento first moves the cart to the store view of the request |
+| The same, asynchronous or bulk | the store view that the cart has in the database; a new cart gets the one of the request |
+| `products-render-info?storeId=` | the store view of the request and the one in `storeId`: if either hides prices, there are none |
+| `rest/all/...` without a cart, such as `search` or a new cart | all store views: what any of them hides from the group is hidden |
+
+**Apps and separate frontends that act for guests or customers** should therefore use the code of the store view in the
+address, such as `rest/en/V1/...`. At `rest/all` a guest's cart that was created in an open store view keeps working. A
+cart created through `rest/all` belongs to no store view, so nothing can be added to it if any store view blocks buying
+for guests. Magento itself does not let customers use their cart (`carts/mine`) at `rest/all`.
+
+An ERP system or a feed that uses an integration token gets prices at every address.
 
 The other product routes of the REST API are not open to guests and customers in Magento anyway. Check that "Allow
 Anonymous Guest Access" under Stores > Configuration > Services > Magento Web API is off, otherwise `V1/products`
@@ -78,8 +94,8 @@ returns prices to everybody.
 ## Limits
 
 - **Cart, checkout, orders and their e-mails show prices.** If a group may buy but not see prices, or a customer filled
-  the cart before the group changed, the price appears there. An asynchronous request about carts and orders is checked
-  when it arrives, not when it is worked off.
+  the cart in another store view or before the group changed, the price appears there. An asynchronous request about
+  carts and orders is checked when it arrives, not when it is worked off.
 - **Magento treats a product that cannot be bought like a sold out one.** So where buying is blocked, the product cannot
   be put on the wish list or into the comparison either, unless Magento is set to show products that are out of stock, and
   the product page shows no options to choose from. The prices in the price boxes do not change.

@@ -106,6 +106,10 @@ foreach ($settings as $code => $values) {
     }
 }
 
+// Off by default, as in a shop where only one website hides something
+$config->saveConfig('catalog/available/hide_price', '0');
+$config->saveConfig('catalog/available/hide_add_to_cart', '0');
+
 $config->saveConfig('web/url/use_store', '1');
 $config->saveConfig('rss/config/active', '1');
 $config->saveConfig('rss/catalog/special', '1');

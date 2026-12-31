@@ -5,6 +5,8 @@ declare(strict_types = 1);
 namespace TemplateProvider\Hideprice\Test\Unit\Model;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -16,11 +18,11 @@ final class SettingsTest extends TestCase
     #[DataProvider('configurations')]
     public function test_price_and_cart_are_read_from_their_own_settings(mixed $flag, mixed $groups, int $groupId, bool $isHidden): void
     {
-        $price = self::settings(['catalog/available/hide_price' => $flag, 'catalog/available/hide_price_groups' => $groups]);
+        $price = $this->settings(['catalog/available/hide_price' => $flag, 'catalog/available/hide_price_groups' => $groups]);
         self::assertSame($isHidden, $price->isPriceHiddenFrom($groupId));
         self::assertFalse($price->isCartHiddenFrom($groupId));
 
-        $cart = self::settings(['catalog/available/hide_add_to_cart' => $flag, 'catalog/available/hide_add_to_cart_groups' => $groups]);
+        $cart = $this->settings(['catalog/available/hide_add_to_cart' => $flag, 'catalog/available/hide_add_to_cart_groups' => $groups]);
         self::assertSame($isHidden, $cart->isCartHiddenFrom($groupId));
         self::assertFalse($cart->isPriceHiddenFrom($groupId));
     }
@@ -51,7 +53,7 @@ final class SettingsTest extends TestCase
 
     public function test_price_is_hidden_from_anybody_when_a_group_is_selected(): void
     {
-        $isHidden = static fn (mixed $flag, mixed $groups): bool => self::settings([
+        $isHidden = fn (mixed $flag, mixed $groups): bool => $this->settings([
             'catalog/available/hide_price' => $flag,
             'catalog/available/hide_price_groups' => $groups,
         ])->isPriceHiddenFromAnybody();
@@ -65,7 +67,7 @@ final class SettingsTest extends TestCase
 
     public function test_cart_can_be_asked_for_another_store_view(): void
     {
-        $settings = self::settings([
+        $settings = $this->settings([
             'catalog/available/hide_add_to_cart@2' => '1',
             'catalog/available/hide_add_to_cart_groups@2' => '4',
         ]);
@@ -77,34 +79,58 @@ final class SettingsTest extends TestCase
 
     public function test_replacement_is_trimmed_and_may_be_missing(): void
     {
-        self::assertSame('Log in', self::settings(['catalog/available/hide_price_text' => " Log in\n"])->getPriceReplacement());
-        self::assertSame('', self::settings([])->getPriceReplacement());
+        self::assertSame('Log in', $this->settings(['catalog/available/hide_price_text' => " Log in\n"])->getPriceReplacement());
+        self::assertSame('', $this->settings([])->getPriceReplacement());
     }
 
     /**
-     * @param array<string, mixed> $values
+     * rest/all works in store 0.
      */
-    private static function settings(array $values): Settings
+    public function test_what_any_store_view_hides_is_hidden_without_a_store_view(): void
     {
-        return new Settings(new readonly class($values) implements ScopeConfigInterface {
-            /**
-             * @param array<string, mixed> $values
-             */
-            public function __construct(private array $values)
-            {
-            }
+        $values = [
+            'catalog/available/hide_price@1' => '0',
+            'catalog/available/hide_price_groups@1' => '7',
+            'catalog/available/hide_price@2' => '1',
+            'catalog/available/hide_price_groups@2' => '0,4',
+            'catalog/available/hide_price@3' => '1',
+            'catalog/available/hide_price_groups@3' => '5',
+        ];
 
-            public function getValue($path, $scopeType = self::SCOPE_TYPE_DEFAULT, $scopeCode = null): mixed
-            {
-                $key = $path . (\is_int($scopeCode) ? '@' . $scopeCode : '');
+        foreach ([[$this->settings($values, currentStoreId: 0), null], [$this->settings($values), 0]] as [$settings, $storeId]) {
+            self::assertTrue($settings->isPriceHiddenFrom(0, $storeId));
+            self::assertTrue($settings->isPriceHiddenFrom(5, $storeId));
+            self::assertFalse($settings->isPriceHiddenFrom(7, $storeId));
+            self::assertFalse($settings->isCartHiddenFrom(0, $storeId));
+        }
 
-                return 'store' === $scopeType ? $this->values[$key] ?? null : null;
-            }
+        self::assertFalse($this->settings($values)->isPriceHiddenFrom(0));
+        self::assertTrue($this->settings($values)->isPriceHiddenFromAnybody());
+        self::assertFalse($this->settings([])->isPriceHiddenFromAnybody());
+    }
 
-            public function isSetFlag($path, $scopeType = self::SCOPE_TYPE_DEFAULT, $scopeCode = null): bool
-            {
-                return (bool) $this->getValue($path, $scopeType, $scopeCode);
-            }
-        });
+    /**
+     * @param array<string, mixed> $values with "@" and the store view, otherwise for store view 1
+     */
+    private function settings(array $values, int $currentStoreId = 1): Settings
+    {
+        $scopeConfig = self::createStub(ScopeConfigInterface::class);
+        $read = static fn (string $path, string $scope, ?int $storeId): mixed => 'store' === $scope
+            ? $values[$path . '@' . ($storeId ?? $currentStoreId)] ?? (1 === ($storeId ?? $currentStoreId) ? $values[$path] ?? null : null)
+            : null;
+        $scopeConfig->method('getValue')->willReturnCallback($read);
+        $scopeConfig->method('isSetFlag')->willReturnCallback(static fn (string $path, string $scope, ?int $storeId): bool => (bool) $read($path, $scope, $storeId));
+
+        $store = static function (int $id): StoreInterface {
+            $store = self::createStub(StoreInterface::class);
+            $store->method('getId')->willReturn($id);
+
+            return $store;
+        };
+        $storeManager = self::createStub(StoreManagerInterface::class);
+        $storeManager->method('getStore')->willReturn($store($currentStoreId));
+        $storeManager->method('getStores')->willReturn([1 => $store(1), 2 => $store(2), 3 => $store(3)]);
+
+        return new Settings($scopeConfig, $storeManager);
     }
 }

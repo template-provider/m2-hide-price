@@ -17,18 +17,27 @@ class Access
     ) {
     }
 
-    public function canSeePrices(): bool
+    /**
+     * @param null|int $storeId when prices of a certain store view are asked for; the current one counts as well
+     */
+    public function canSeePrices(?int $storeId = null): bool
     {
         $customerGroupId = $this->viewer->getCustomerGroupId();
 
-        return null === $customerGroupId || !$this->settings->isPriceHiddenFrom($customerGroupId);
+        return null === $customerGroupId || (
+            !$this->settings->isPriceHiddenFrom($customerGroupId)
+            && (null === $storeId || !$this->settings->isPriceHiddenFrom($customerGroupId, $storeId))
+        );
     }
 
-    public function canAddToCart(): bool
+    /**
+     * @param null|int $storeId of the cart; without a cart the current one
+     */
+    public function canAddToCart(?int $storeId = null): bool
     {
         $customerGroupId = $this->viewer->getCustomerGroupId();
 
-        return null === $customerGroupId || !$this->settings->isCartHiddenFrom($customerGroupId);
+        return null === $customerGroupId || !$this->settings->isCartHiddenFrom($customerGroupId, $storeId);
     }
 
     /**
@@ -42,7 +51,8 @@ class Access
     }
 
     /**
-     * Feeds come out of a cache for everybody, and the address can name any customer group.
+     * Feeds come out of a cache for everybody, and the address can name any customer group and
+     * store view.
      */
     public function canFeedsContainPrices(): bool
     {
