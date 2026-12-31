@@ -67,7 +67,8 @@ final class StoreScopeTest extends ShopTestCase
     public function test_integration_and_administrator_are_free_without_a_store_view(): void
     {
         foreach ([Shop::integration('all'), Shop::administrator('all')] as $shop) {
-            $cartId = $shop->rest('POST', 'carts')->integer();
+            // Magento 2.4.9 lets nobody fill a cart without a store view, with or without this module
+            $cartId = $shop->in('default')->rest('POST', 'carts')->integer();
 
             self::assertPrice('4411.11', $shop->rest('POST', 'carts/' . $cartId . '/items', self::item($cartId)));
             self::assertPrice('4622.22', $shop->rest('GET', RestTest::RENDER_INFO));

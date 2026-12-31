@@ -83,7 +83,8 @@ Usually the one in the address. It gets difficult where a request names another 
 **Apps and separate frontends that act for guests or customers** should therefore use the code of the store view in the
 address, such as `rest/en/V1/...`. At `rest/all` a guest's cart that was created in an open store view keeps working. A
 cart created through `rest/all` belongs to no store view, so nothing can be added to it if any store view blocks buying
-for guests. Magento itself does not let customers use their cart (`carts/mine`) at `rest/all`.
+for guests. Magento itself does not let customers use their cart (`carts/mine`) at `rest/all`, and Magento 2.4.9 lets
+nobody add to a cart created there.
 
 An ERP system or a feed that uses an integration token gets prices at every address.
 
