@@ -86,6 +86,8 @@ returns prices to everybody.
 - **Magento 2.4.8 with the built-in page cache** shows customers the pages of guests, with or without this module
   ([issue 40474](https://github.com/magento/magento2/issues/40474)): a customer who may see prices does not get them, but
   nobody sees a hidden one. Use Varnish, the fix from the issue, or Magento 2.4.9.
+- **Links for ordering again**, in the list of orders and in the box "Recently Ordered", stay visible where buying is
+  blocked. The shop refuses the products.
 - **E-mails about price changes** that a customer has subscribed to contain the price.
 - **Recently viewed products** are kept in the browser. Prices from the time before logging out can stay there until they
   expire.

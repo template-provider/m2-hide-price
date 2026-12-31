@@ -11,6 +11,8 @@ use PHPUnit\Framework\Attributes\TestWith;
  */
 final class StoreViewTest extends ShopTestCase
 {
+    private const string COMPARE_BUTTON = '/<button type="submit" class="action tocart primary"/';
+
     public function test_nothing_is_hidden_where_the_settings_are_off(): void
     {
         $guest = new Shop('open');
@@ -41,6 +43,7 @@ final class StoreViewTest extends ShopTestCase
     #[TestWith(['simple.html'])]
     #[TestWith(['configurable.html'])]
     #[TestWith(['reduced.html'])]
+    #[TestWith(['leftover.html'])]
     #[TestWith(['bundle.html'])]
     #[TestWith(['set.html'])]
     #[TestWith(['grouped.html'])]
@@ -68,6 +71,38 @@ final class StoreViewTest extends ShopTestCase
 
         self::assertContainsText('<a href="/customer/account/login">Log in</a>', $response->body);
         self::assertContainsNoText('<script>alert("text")', $response->body);
+    }
+
+    public function test_sold_out_variant_does_not_count(): void
+    {
+        foreach (['open', 'no_cart'] as $storeCode) {
+            $response = (new Shop($storeCode))->get('leftover.html');
+
+            self::assertPrice('5633.33', $response);
+            self::assertContainsNoText('data-price-amount="5611.11"', $response->body, $storeCode);
+            self::assertContainsNoText('sly-old-price', $response->body, $storeCode);
+        }
+    }
+
+    public function test_button_is_hidden_everywhere_when_only_the_cart_is_hidden(): void
+    {
+        $customer = self::browserCustomer('hidden@example.com', 'open');
+        $productId = Shop::integration()->rest('GET', 'products/plain')->integer('id');
+        $customer->post('wishlist/index/add/', ['product' => $productId]);
+        $customer->post('catalog/product_compare/add/', ['product' => $productId]);
+
+        foreach (['plain.html', 'configurable.html', 'machines.html', 'wishlist/'] as $path) {
+            $open = $customer->get($path);
+            $blocked = $customer->in('no_cart')->get($path);
+
+            self::assertPrice('configurable.html' === $path ? '5811.11' : '4411.11', $blocked);
+            self::assertTrue(self::hasCartButton($open), $path);
+            self::assertFalse(self::hasCartButton($blocked), $path);
+        }
+
+        // this button has no title; Magento leaves out products that cannot be bought
+        self::assertMatchesRegularExpression(self::COMPARE_BUTTON, $customer->get('catalog/product_compare/index/')->body);
+        self::assertDoesNotMatchRegularExpression(self::COMPARE_BUTTON, $customer->in('no_cart')->get('catalog/product_compare/index/')->body);
     }
 
     /**

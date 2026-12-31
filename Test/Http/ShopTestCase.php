@@ -13,7 +13,7 @@ abstract class ShopTestCase extends TestCase
      * and the discount of the tier price.
      */
     private const array PRICES = [
-        '4711.11', '4622.22', '4533.33', '455.55', '4411.11', '5811.11', '5922.22', '5888.88', '5533.33', '5511.11', '5544.44', '5522.22', '6711.11', '677.77',
+        '4711.11', '4622.22', '4533.33', '455.55', '4411.11', '5811.11', '5922.22', '5888.88', '5533.33', '5511.11', '5544.44', '5522.22', '5633.33', '5644.44', '5611.11', '6711.11', '677.77',
         '7811.11', '7922.22', '8711.11', '877.77', '7388.88', '177.78',
     ];
 
@@ -54,11 +54,14 @@ abstract class ShopTestCase extends TestCase
     }
 
     /**
-     * The title tells it from the button in the template of the recently viewed products, which every page contains.
+     * The title tells it from the button in the template of the recently viewed products, which every page contains. The
+     * box for ordering again is a template as well, for customers with orders.
      */
     protected static function hasCartButton(Response $response): bool
     {
-        return 1 === preg_match('/<button[^>]*title="Add(?: |&#x20;)to(?: |&#x20;)Cart"/', $response->body);
+        $html = preg_replace('/<form[^>]*class="form reorder".*?<\/form>/s', '', $response->body) ?? '';
+
+        return 1 === preg_match('/<button[^>]*title="Add(?: |&#x20;)to(?: |&#x20;)Cart"/', $html);
     }
 
     /**

@@ -195,6 +195,8 @@ $stockRegistry = $objectManager->get(StockRegistryInterface::class);
 $configurables = [
     'configurable' => ['variant-small' => [5811.11, null], 'variant-large' => [5922.22, 5888.88]],
     'reduced' => ['reduced-small' => [5533.33, 5511.11], 'reduced-large' => [5544.44, null]],
+    // the variant with the special price is sold out
+    'leftover' => ['leftover-small' => [5633.33, null], 'leftover-large' => [5644.44, 5611.11]],
 ];
 
 foreach ($configurables as $sku => $variants) {
@@ -211,6 +213,10 @@ foreach ($configurables as $sku => $variants) {
 
         if ('reduced-large' === $variantSku) {
             $variant->setTierPrice([['website_id' => 0, 'cust_group' => 32000, 'price_qty' => 10, 'price' => 5522.22]]);
+        }
+
+        if ('leftover-large' === $variantSku) {
+            $variant->setStockData(['qty' => 0, 'is_in_stock' => 0, 'use_config_manage_stock' => 1]);
         }
 
         $variantIds[] = (int) $products->save($variant)->getId();

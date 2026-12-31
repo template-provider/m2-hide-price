@@ -159,6 +159,25 @@ final class CartTest extends ShopTestCase
         self::assertSame(4416.11, self::lastOrder('hidden@example.com'));
     }
 
+    #[TestWith(['hidden@example.com', false])]
+    #[TestWith(['trusted@example.com', true])]
+    public function test_ordering_again_follows_the_same_rule(string $email, bool $isAllowed): void
+    {
+        [$exitCode, $orderId] = Shop::placeOrder('crontab', self::customerCart($email));
+        self::assertSame(0, $exitCode, $orderId);
+
+        $browser = self::browserCustomer($email);
+        $browser->post('sales/order/reorder/order_id/' . $orderId . '/', []);
+        $customer = self::apiCustomer($email);
+        $items = $customer->rest('GET', 'carts/mine/items')->list();
+
+        self::assertSame($isAllowed, isset($items[0]));
+
+        if ($isAllowed) {
+            $customer->rest('DELETE', 'carts/mine/items/' . $customer->rest('GET', 'carts/mine/items')->integer(0, 'item_id'));
+        }
+    }
+
     /**
      * Guests are blocked in this store view, but the customer of the cart counts.
      */

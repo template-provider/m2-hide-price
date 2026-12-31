@@ -20,7 +20,7 @@ final class Shop
 
     private string $backendFormKey = '';
 
-    public function __construct(private readonly string $storeCode = 'default')
+    public function __construct(private string $storeCode = 'default')
     {
         $this->curl = curl_init();
         curl_setopt_array($this->curl, [
@@ -89,6 +89,17 @@ final class Shop
         if (!str_contains($response->body, $email)) {
             throw new RuntimeException('The login of ' . $email . ' failed.');
         }
+
+        return $shop;
+    }
+
+    /**
+     * The same visitor, with the same cookies, in another store view.
+     */
+    public function in(string $storeCode): self
+    {
+        $shop = clone $this;
+        $shop->storeCode = $storeCode;
 
         return $shop;
     }
