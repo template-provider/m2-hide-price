@@ -100,12 +100,31 @@ final class StoreScopeTest extends ShopTestCase
         self::assertPrice('4622.22', self::apiCustomer('trusted@example.com')->rest('GET', RestTest::RENDER_INFO));
     }
 
+    /**
+     * Magento has no search index without a store view, so dev/magento adds one. The integration, whose filter works, finds
+     * nothing: this index has no prices for store 0.
+     */
     public function test_search_without_a_store_view_reveals_no_price(): void
     {
-        $response = (new Shop('all'))->rest('GET', RestTest::SEARCH);
+        $search = 'search?searchCriteria[requestName]=advanced_search_container'
+            . '&searchCriteria[filterGroups][0][filters][0][field]=name'
+            . '&searchCriteria[filterGroups][0][filters][0][value]=machine';
+        $filter = '&searchCriteria[filterGroups][1][filters][0][field]=price.from'
+            . '&searchCriteria[filterGroups][1][filters][0][value]=8000';
+        $hits = static fn (Shop $shop, string $path): int => $shop->rest('GET', $path)->integer('total_count');
+        $guest = new Shop('all');
 
+        self::assertGreaterThan(1, $hits($guest, $search));
+        self::assertSame($hits($guest, $search), $hits($guest, $search . $filter));
+        self::assertSame(0, $hits(Shop::integration('all'), $search . $filter));
+    }
+
+    public function test_store_view_in_the_parameters_does_not_help_the_search(): void
+    {
+        $response = (new Shop('default'))->rest('GET', RestTest::SEARCH . '&___store=open');
+
+        self::assertGreaterThan(1, $response->integer('total_count'));
         self::assertContainsNoText('price_bucket', $response->body);
-        self::assertContainsNoText('price_bucket', (new Shop('default'))->rest('GET', RestTest::SEARCH . '&___store=open')->body);
     }
 
     public function test_other_ways_to_name_a_store_view_do_not_help(): void

@@ -99,6 +99,10 @@ install_shop() {
     in_php bin/magento deploy:mode:set developer
     in_php php /module/dev/fixtures.php
     in_php bin/magento indexer:reindex
+    # Magento builds no search index for store 0. With this one a search at rest/all gets as far as the module.
+    in_php curl --silent --show-error --fail --output /dev/null --header 'Content-Type: application/json' \
+        --data '{"actions":[{"add":{"index":"magento2_product_1_v*","alias":"magento2_product_0"}}]}' \
+        http://search:9200/_aliases
     in_php bin/magento cache:flush
     in_php touch .shop-installed
 }
