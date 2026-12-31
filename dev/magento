@@ -86,6 +86,8 @@ repair_page_cache() {
 
 install_shop() {
     in_php test -f .shop-installed && return
+    # Magento 2.4.9 does not flush all pages that an earlier installation has cached.
+    in_php rm -rf var/cache var/page_cache
     in_php bin/magento setup:install --no-interaction --cleanup-database \
         --base-url="http://localhost:$WEB_PORT/" --backend-frontname=backend --use-rewrites=1 \
         --db-host=db --db-name=magento --db-user=root --db-password= \
